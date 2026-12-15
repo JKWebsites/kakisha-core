@@ -2,7 +2,6 @@ import {
   DndContext,
   DragOverlay,
   MouseSensor,
-  PointerSensor,
   TouchSensor,
   useDraggable,
   useDroppable,
@@ -11,7 +10,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
-import { ChevronDown, GripVertical } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { OrderCard } from '@/components/OrderCard'
 import { OrderDialog } from '@/components/OrderDialog'
@@ -22,6 +21,9 @@ import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useVisibleOrders } from '@/lib/useVisibleOrders'
 import { cn, statusStyle } from '@/lib/utils'
 import { STATUSES, type Order, type Status } from '@/types'
+
+/** Touch press-and-hold needed to pick a card up on phones. */
+const HOLD_MS = 1000
 
 function StatusPill({ status }: { status: Status }) {
   return (
@@ -102,45 +104,21 @@ function Section({
   )
 }
 
-/**
- * wide: the whole card is the drag surface (mouse; press-and-hold on touch).
- * narrow (phones): only the grip handle drags. It has touch-action: none, so the
- * drag starts at once and the rest of the card still scrolls the page normally.
- */
-function DraggableCard({
-  order,
-  handle,
-  children,
-}: {
-  order: Order
-  handle: boolean
-  children: ReactNode
-}) {
+/** The whole card is the drag surface (mouse: drag; touch: press and hold). */
+function DraggableCard({ order, children }: { order: Order; children: ReactNode }) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: order.id })
-  if (!handle) {
-    return (
-      <div
-        ref={setNodeRef}
-        {...listeners}
-        {...attributes}
-        className={cn('touch-manipulation select-none', isDragging && 'opacity-30')}
-      >
-        {children}
-      </div>
-    )
-  }
   return (
-    <div ref={setNodeRef} className={cn('relative', isDragging && 'opacity-30')}>
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      onContextMenu={(e) => e.preventDefault()}
+      className={cn(
+        'touch-manipulation select-none [-webkit-touch-callout:none]',
+        isDragging && 'opacity-30',
+      )}
+    >
       {children}
-      <button
-        type="button"
-        aria-label={t.msg.dragHandle}
-        {...listeners}
-        {...attributes}
-        className="absolute top-2 right-2 flex h-11 w-11 touch-none items-center justify-center rounded-lg text-slate-400 active:bg-slate-100 active:text-slate-600"
-      >
-        <GripVertical size={22} />
-      </button>
     </div>
   )
 }
@@ -154,18 +132,23 @@ export default function Kanban() {
   const [editing, setEditing] = useState<Order | null>(null)
   const [collapsed, setCollapsed] = useState<Set<Status>>(new Set(['shipped']))
 
-  // Wide: whole card drags (touch = press and hold so swipes still scroll).
-  const wideSensors = useSensors(
+  // Mouse drags at once. Touch needs a press-and-hold (1 s on phones, shorter on
+  // wider screens), so a quick tap opens the order and a swipe still scrolls.
+  const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
-  )
-  // Phones: the grip handle drags immediately (mouse and touch via pointer events).
-  const narrowSensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: wide ? 250 : HOLD_MS, tolerance: 8 },
+    }),
   )
 
-  const onStart = (e: DragStartEvent) =>
+  const onStart = (e: DragStartEvent) => {
     setActive(orders.find((o) => o.id === e.active.id) ?? null)
+    try {
+      navigator.vibrate?.(30) // haptic tick on devices that support it
+    } catch {
+      /* not supported */
+    }
+  }
 
   const onEnd = (e: DragEndEvent) => {
     setActive(null)
@@ -189,7 +172,6 @@ export default function Kanban() {
       assigneeName={nameOf(o.assigned_to)}
       showPrice={isManager}
       showStatus={false}
-      className={wide ? undefined : 'pr-14'}
       onClick={() => setEditing(o)}
     />
   )
@@ -200,7 +182,7 @@ export default function Kanban() {
       {isLoading && <p className="text-slate-500">{t.msg.loading}</p>}
 
       <DndContext
-        sensors={wide ? wideSensors : narrowSensors}
+        sensors={sensors}
         onDragStart={onStart}
         onDragEnd={onEnd}
         onDragCancel={() => setActive(null)}
@@ -212,7 +194,7 @@ export default function Kanban() {
               return (
                 <Column key={s} status={s} count={items.length}>
                   {items.map((o) => (
-                    <DraggableCard key={o.id} order={o} handle={!wide}>
+                    <DraggableCard key={o.id} order={o}>
                       {card(o)}
                     </DraggableCard>
                   ))}
@@ -233,7 +215,7 @@ export default function Kanban() {
                   onToggle={() => toggle(s)}
                 >
                   {items.map((o) => (
-                    <DraggableCard key={o.id} order={o} handle={!wide}>
+                    <DraggableCard key={o.id} order={o}>
                       {card(o)}
                     </DraggableCard>
                   ))}
