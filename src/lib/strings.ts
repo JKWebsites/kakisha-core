@@ -12,8 +12,8 @@ export const t = {
     backlog: 'ბექლოგი',
     todo: 'გასაკეთებელი',
     in_progress: 'მიმდინარე',
-    review: 'შემოწმება',
-    shipped: 'გაგზავნილი',
+    review: 'მონტაჟი',
+    shipped: 'დასრულებული',
   } satisfies Record<Status, string>,
   role: {
     manager: 'მენეჯერი',
@@ -89,7 +89,7 @@ export const t = {
     active: 'აქტიური შეკვეთები',
     dueWeek: 'ვადა 7 დღეში',
     overdue: 'ვადაგადაცილებული',
-    shipped: 'გაგზავნილი',
+    shipped: 'დასრულებული',
   },
   period: {
     today: 'დღეს',
@@ -126,7 +126,7 @@ export const t = {
     active: 'მიმდინარე ახლა',
     overdue: 'ვადაგადაცილებული',
     earned: 'გამომუშავებული',
-    earnedHint: 'პერიოდში გაგზავნილი შეკვეთებიდან',
+    earnedHint: 'პერიოდში დასრულებული შეკვეთებიდან',
     pending: 'მოსალოდნელი',
     pendingHint: 'მიმდინარე შეკვეთებიდან',
     fixedSalary: 'ფიქსირებული ხელფასი',
