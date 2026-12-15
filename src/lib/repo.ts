@@ -1,4 +1,4 @@
-import type { Employee, Order, OrderInput, Role } from '@/types'
+import type { Employee, Order, OrderInput, Role, SalaryType } from '@/types'
 import { seedEmployees, seedOrders } from './mock'
 import { supabase } from './supabase'
 
@@ -89,17 +89,42 @@ export const repo = {
   },
 
   async listEmployees(): Promise<Employee[]> {
-    if (!supabase) return read<Employee>(KEY_EMPLOYEES, seedEmployees)
+    if (!supabase) {
+      return read<Employee>(KEY_EMPLOYEES, seedEmployees).map((e) => ({
+        ...e,
+        salary_type: e.salary_type ?? 'fixed',
+        salary_value: Number(e.salary_value ?? 0),
+      }))
+    }
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .order('full_name')
     fail(error)
-    return data as Employee[]
+    // Salaries live in a manager-only table: for everyone else this returns no rows.
+    const sal = await supabase.from('salary_agreements').select('*')
+    fail(sal.error)
+    const byId = new Map(
+      (sal.data as { employee_id: string; type: SalaryType; value: number }[]).map((s) => [
+        s.employee_id,
+        s,
+      ]),
+    )
+    return (data as Omit<Employee, 'salary_type' | 'salary_value'>[]).map((p) => ({
+      ...p,
+      salary_type: byId.get(p.id)?.type ?? 'fixed',
+      salary_value: Number(byId.get(p.id)?.value ?? 0),
+    }))
   },
 
   async saveEmployee(
-    input: { full_name: string; email: string; role: Role },
+    input: {
+      full_name: string
+      email: string
+      role: Role
+      salary_type: SalaryType
+      salary_value: number
+    },
     id?: string,
   ): Promise<void> {
     if (!supabase) {
@@ -118,6 +143,15 @@ export const repo = {
           .from('profiles')
           .update({ full_name: input.full_name, role: input.role })
           .eq('id', id)
+      ).error,
+    )
+    fail(
+      (
+        await supabase.from('salary_agreements').upsert({
+          employee_id: id,
+          type: input.salary_type,
+          value: input.salary_value,
+        })
       ).error,
     )
   },

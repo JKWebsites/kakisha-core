@@ -28,9 +28,14 @@ export interface Order {
 
 export type OrderInput = Omit<Order, 'id' | 'created_at'>
 
+export type SalaryType = 'fixed' | 'percent'
+
 export interface Employee {
   id: string
   full_name: string
   email: string
   role: Role
+  /** Agreed pay. fixed = monthly amount (GEL); percent = share of each order's price. Managers only. */
+  salary_type: SalaryType
+  salary_value: number
 }

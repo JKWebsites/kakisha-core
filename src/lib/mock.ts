@@ -2,10 +2,10 @@ import type { Employee, Order } from '@/types'
 import { addDays } from './utils'
 
 export const seedEmployees = (): Employee[] => [
-  { id: 'e0', full_name: 'დეველოპერი', email: 'dev@demo.local', role: 'developer' },
-  { id: 'e1', full_name: 'გიორგი კაკრიაშვილი', email: 'manager@demo.local', role: 'manager' },
-  { id: 'e2', full_name: 'ნინო მამულაშვილი', email: 'nino@demo.local', role: 'specialist' },
-  { id: 'e3', full_name: 'დავით ბერიძე', email: 'davit@demo.local', role: 'specialist' },
+  { id: 'e0', full_name: 'დეველოპერი', email: 'dev@demo.local', role: 'developer', salary_type: 'fixed', salary_value: 0 },
+  { id: 'e1', full_name: 'გიორგი კაკრიაშვილი', email: 'manager@demo.local', role: 'manager', salary_type: 'fixed', salary_value: 0 },
+  { id: 'e2', full_name: 'ნინო მამულაშვილი', email: 'nino@demo.local', role: 'specialist', salary_type: 'percent', salary_value: 20 },
+  { id: 'e3', full_name: 'დავით ბერიძე', email: 'davit@demo.local', role: 'specialist', salary_type: 'fixed', salary_value: 1500 },
 ]
 
 const o = (

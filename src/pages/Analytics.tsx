@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Card, Field, Input, Select } from '@/components/ui'
 import { useEmployees, useOrders } from '@/lib/hooks'
 import { t } from '@/lib/strings'
-import { formatMoney, periodStart, toIsoDate, type Period } from '@/lib/utils'
+import { formatMoney, orderCosts, periodStart, toIsoDate, type Period } from '@/lib/utils'
 import { CURRENCIES, STATUSES } from '@/types'
 
 type Choice = Period | 'custom'
@@ -65,11 +65,15 @@ export default function Analytics() {
     return allOrders.filter((o) => new Date(o.created_at).getTime() >= start)
   }, [allOrders, period, from, to])
 
-  // Per currency: turnover = sum of prices, profit = turnover minus expenses.
+  // Per currency: turnover = sum of prices, profit = turnover minus all order expenses
+  // (consumables + percent-based salary of the assignee).
   const totals = CURRENCIES.map((c) => {
     const rows = orders.filter((o) => o.currency === c)
     const turnover = rows.reduce((s, o) => s + o.price, 0)
-    const expenses = rows.reduce((s, o) => s + o.expenses, 0)
+    const expenses = rows.reduce(
+      (s, o) => s + orderCosts(o, employees.find((e) => e.id === o.assigned_to)).total,
+      0,
+    )
     return { currency: c, turnover, profit: turnover - expenses, used: rows.length > 0 }
   }).filter((x) => x.used)
 

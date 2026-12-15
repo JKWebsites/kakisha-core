@@ -2,9 +2,9 @@ import { Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Button, Card, Field, Input, Modal, Select } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
-import { useEmployees, useOrders, useSaveEmployee } from '@/lib/hooks'
+import { useEmployees, useSaveEmployee } from '@/lib/hooks'
 import { t } from '@/lib/strings'
-import type { Employee, Role } from '@/types'
+import type { Employee, Role, SalaryType } from '@/types'
 
 function EmployeeDialog({
   employee,
@@ -22,6 +22,8 @@ function EmployeeDialog({
     full_name: employee?.full_name ?? '',
     email: employee?.email ?? '',
     role: (employee?.role ?? 'specialist') as Role,
+    salary_type: (employee?.salary_type ?? 'fixed') as SalaryType,
+    salary_value: employee?.salary_value ?? 0,
   })
   const [error, setError] = useState('')
 
@@ -51,6 +53,32 @@ function EmployeeDialog({
             )}
           </Select>
         </Field>
+        <div className="space-y-3 rounded-xl bg-slate-50 p-3">
+          <div className="text-sm font-semibold">{t.salary.title}</div>
+          <Field label={t.salary.type}>
+            <Select
+              value={form.salary_type}
+              onChange={(e) => setForm({ ...form, salary_type: e.target.value as SalaryType })}
+            >
+              <option value="fixed">{t.salary.fixed}</option>
+              <option value="percent">{t.salary.percent}</option>
+            </Select>
+          </Field>
+          <Field label={form.salary_type === 'percent' ? t.salary.percentValue : t.salary.fixedValue}>
+            <Input
+              type="number"
+              min={0}
+              max={form.salary_type === 'percent' ? 100 : undefined}
+              step="0.01"
+              required
+              value={form.salary_value}
+              onChange={(e) => setForm({ ...form, salary_value: Number(e.target.value) })}
+            />
+          </Field>
+          {form.salary_type === 'percent' && (
+            <p className="text-xs text-slate-500">{t.salary.percentHint}</p>
+          )}
+        </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>
@@ -68,12 +96,8 @@ function EmployeeDialog({
 export default function Employees() {
   const { isManager, isDeveloper, demo } = useAuth()
   const { data: employees = [], isLoading } = useEmployees()
-  const { data: orders = [] } = useOrders()
   const [editing, setEditing] = useState<Employee | null>(null)
   const [creating, setCreating] = useState(false)
-
-  const openCount = (id: string) =>
-    orders.filter((o) => o.assigned_to === id && o.status !== 'shipped').length
 
   return (
     <div className="space-y-5">
@@ -107,10 +131,7 @@ export default function Employees() {
                 <div className="truncate font-semibold">{e.full_name}</div>
                 <div className="truncate text-xs text-slate-500">{e.email}</div>
               </div>
-              <div className="text-right">
-                <div className="text-xs text-slate-500">{t.role[e.role]}</div>
-                <div className="text-sm font-semibold">{openCount(e.id)}</div>
-              </div>
+              <div className="text-xs text-slate-500">{t.role[e.role]}</div>
             </div>
           </Card>
         ))}

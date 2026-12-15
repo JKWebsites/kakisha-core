@@ -2,8 +2,16 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '@/lib/auth'
 import { useDeleteOrder, useEmployees, useSaveOrder } from '@/lib/hooks'
 import { t } from '@/lib/strings'
-import { cn, deadlineInfo, formatDate, formatMoney } from '@/lib/utils'
-import { CURRENCIES, STATUSES, type Currency, type Order, type OrderInput, type Status } from '@/types'
+import { cn, deadlineInfo, formatDate, formatMoney, orderCosts } from '@/lib/utils'
+import {
+  CURRENCIES,
+  STATUSES,
+  type Currency,
+  type Employee,
+  type Order,
+  type OrderInput,
+  type Status,
+} from '@/types'
 import { StatusBadge } from './OrderCard'
 import { Button, ConfirmDialog, Field, Input, Modal, Select, Textarea } from './ui'
 
@@ -25,6 +33,51 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     <div>
       <dt className="text-xs text-slate-500">{label}</dt>
       <dd className="mt-0.5 text-sm break-words whitespace-pre-wrap">{children || '—'}</dd>
+    </div>
+  )
+}
+
+/** Price, consumables, salary (percent agreements only), total expenses and profit. */
+function CostBreakdown({
+  price,
+  expenses,
+  currency,
+  assignee,
+}: {
+  price: number
+  expenses: number
+  currency: Currency
+  assignee?: Employee | null
+}) {
+  const c = orderCosts({ price, expenses }, assignee)
+  const money = (v: number) => formatMoney(v, currency)
+  return (
+    <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
+      <div className="flex justify-between gap-3">
+        <span className="text-slate-500">{t.field.price}</span>
+        <span className="font-medium">{money(price)}</span>
+      </div>
+      <div className="flex justify-between gap-3">
+        <span className="text-slate-500">{t.field.expenses}</span>
+        <span className="font-medium">{money(c.consumables)}</span>
+      </div>
+      <div className="flex justify-between gap-3">
+        <span className="text-slate-500">
+          {t.field.salaryExpense}
+          {c.percent > 0 && ` (${c.percent}%)`}
+        </span>
+        <span className="font-medium">{money(c.salary)}</span>
+      </div>
+      <div className="flex justify-between gap-3 border-t border-slate-200 pt-2">
+        <span className="text-slate-500">{t.field.totalExpenses}</span>
+        <span className="font-semibold">{money(c.total)}</span>
+      </div>
+      <div className="flex justify-between gap-3">
+        <span className="text-slate-500">{t.field.profit}</span>
+        <span className={cn('text-base font-bold', c.profit < 0 ? 'text-red-600' : 'text-emerald-600')}>
+          {money(c.profit)}
+        </span>
+      </div>
     </div>
   )
 }
@@ -93,7 +146,6 @@ export function OrderDialog({
   }
 
   if (order && !editing) {
-    const profit = order.price - order.expenses
     const dl = deadlineInfo(order.deadline, order.status)
     const assignee = employees.find((e) => e.id === order.assigned_to)?.full_name
     return (
@@ -102,21 +154,12 @@ export function OrderDialog({
           <Row label={t.field.customer}>{order.customer_name}</Row>
           <Row label={t.field.description}>{order.description}</Row>
           {isManager && (
-            <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3">
-              <Row label={t.field.price}>{formatMoney(order.price, order.currency)}</Row>
-              <Row label={t.field.expenses}>{formatMoney(order.expenses, order.currency)}</Row>
-              <div className="col-span-2">
-                <dt className="text-xs text-slate-500">{t.field.profit}</dt>
-                <dd
-                  className={cn(
-                    'mt-0.5 text-lg font-bold',
-                    profit < 0 ? 'text-red-600' : 'text-emerald-600',
-                  )}
-                >
-                  {formatMoney(profit, order.currency)}
-                </dd>
-              </div>
-            </div>
+            <CostBreakdown
+              price={order.price}
+              expenses={order.expenses}
+              currency={order.currency}
+              assignee={employees.find((e) => e.id === order.assigned_to)}
+            />
           )}
           <div className="grid grid-cols-2 gap-3">
             <Row label={t.field.deadline}>
@@ -193,17 +236,12 @@ export function OrderDialog({
                 onChange={(e) => set('expenses', Number(e.target.value))}
               />
             </Field>
-            <p className="text-sm text-slate-500">
-              {t.field.profit}:{' '}
-              <span
-                className={cn(
-                  'font-semibold',
-                  form.price - form.expenses < 0 ? 'text-red-600' : 'text-emerald-600',
-                )}
-              >
-                {formatMoney(form.price - form.expenses, form.currency)}
-              </span>
-            </p>
+            <CostBreakdown
+              price={form.price}
+              expenses={form.expenses}
+              currency={form.currency}
+              assignee={employees.find((e) => e.id === form.assigned_to)}
+            />
           </>
         )}
 

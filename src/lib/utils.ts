@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import type { Currency, Status } from '@/types'
+import type { Currency, Employee, Order, Status } from '@/types'
 import { t } from './strings'
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs))
@@ -12,6 +12,20 @@ export const formatMoney = (value: number, currency: Currency, digits = 2) =>
     minimumFractionDigits: digits === 0 ? 0 : undefined,
     maximumFractionDigits: digits,
   }).format(value)
+
+/**
+ * Cost breakdown of one order. Salary expense exists only when the assignee is on a percent
+ * agreement (price x percent). Fixed monthly salaries are not tied to a single order.
+ */
+export const orderCosts = (
+  order: Pick<Order, 'price' | 'expenses'>,
+  assignee?: Pick<Employee, 'salary_type' | 'salary_value'> | null,
+) => {
+  const percent = assignee?.salary_type === 'percent' ? assignee.salary_value : 0
+  const salary = (order.price * percent) / 100
+  const total = order.expenses + salary
+  return { consumables: order.expenses, salary, percent, total, profit: order.price - total }
+}
 
 export const formatDate = (iso: string | null) =>
   iso
