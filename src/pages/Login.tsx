@@ -23,7 +23,7 @@ export default function Login() {
     <div className="flex min-h-dvh items-center justify-center p-4">
       <Card className="w-full max-w-sm space-y-4 p-6">
         <h1 className="flex justify-center pb-1">
-          <Logo size={56} stacked />
+          <Logo height={84} />
         </h1>
         {profileMissing ? (
           <>
