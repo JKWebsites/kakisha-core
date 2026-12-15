@@ -51,6 +51,18 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Solid strip over the status bar area, so scrolled content never shows
+   behind the clock and battery. Zero height wherever there is no inset. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+  background: #fff;
+  z-index: 45;
+  pointer-events: none;
+}
+
 /* Keeps the header below the phone's status bar (clock, battery) in the app. */
 .safe-top {
   padding-top: calc(env(safe-area-inset-top) + 0.75rem);

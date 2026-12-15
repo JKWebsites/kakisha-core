@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth'
 import { isProduction } from '@/lib/env'
 import { t } from '@/lib/strings'
 import { cn } from '@/lib/utils'
+import { Logo } from './Logo'
 import { ViewAsSwitcher } from './ViewAsSwitcher'
 
 export function Layout() {
@@ -36,7 +37,9 @@ export function Layout() {
   return (
     <div className="min-h-dvh md:flex">
       <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-4 md:flex">
-        <div className="mb-6 px-3 text-lg font-bold text-indigo-700">{t.appName}</div>
+        <div className="mb-6 px-3">
+          <Logo size={36} />
+        </div>
         <nav className="space-y-1">
           {items.map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} end={to === '/'} className={link(false)}>
@@ -65,7 +68,7 @@ export function Layout() {
 
       <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
         <header className="safe-top flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
-          <span className="font-bold text-indigo-700">{t.appName}</span>
+          <Logo size={30} />
           {!demo && (
             <button onClick={() => void signOut()} aria-label={t.action.logout} className="text-slate-500">
               <LogOut size={18} />

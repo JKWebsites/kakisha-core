@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Logo } from '@/components/Logo'
 import { Button, Card, Field, Input } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { t } from '@/lib/strings'
@@ -21,7 +22,9 @@ export default function Login() {
   return (
     <div className="flex min-h-dvh items-center justify-center p-4">
       <Card className="w-full max-w-sm space-y-4 p-6">
-        <h1 className="text-center text-xl font-bold text-indigo-700">{t.appName}</h1>
+        <h1 className="flex justify-center pb-1">
+          <Logo size={56} stacked />
+        </h1>
         {profileMissing ? (
           <>
             <p className="text-sm text-red-600">{t.msg.noProfile}</p>
