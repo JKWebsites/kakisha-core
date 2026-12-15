@@ -11,22 +11,27 @@ import { STATUSES, type Order, type Status } from '@/types'
 
 export default function Home() {
   const { isManager } = useAuth()
-  const { orders, nameOf, isLoading, error } = useVisibleOrders()
+  const { orders, nameOf, isLoading, error } = useVisibleOrders({ includeUnassigned: true })
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<Status | ''>('')
   const [editing, setEditing] = useState<Order | null>(null)
   const [creating, setCreating] = useState(false)
 
+  // Fresh = unassigned backlog orders a specialist can pick up. They are listed for
+  // specialists but not counted in their personal numbers.
+  const isFresh = (o: Order) => !isManager && o.assigned_to === null
+  const hasFresh = orders.some(isFresh)
+
   const stats = useMemo(() => {
-    const active = orders.filter((o) => o.status !== 'shipped')
+    const active = orders.filter((o) => o.status !== 'shipped' && (isManager || o.assigned_to !== null))
     const days = (o: Order) => daysUntil(o.deadline)
     return {
       active: active.length,
       dueWeek: active.filter((o) => (days(o) ?? 99) >= 0 && (days(o) ?? 99) <= 7).length,
       overdue: active.filter((o) => (days(o) ?? 0) < 0).length,
-      shipped: orders.length - active.length,
+      shipped: orders.filter((o) => o.status === 'shipped').length,
     }
-  }, [orders])
+  }, [orders, isManager])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -39,12 +44,13 @@ export default function Home() {
           o.customer_name.toLowerCase().includes(q),
       )
       .sort((a, b) => {
-        // shipped last, then nearest deadline first
+        // fresh first (specialists), shipped last, then nearest deadline first
+        if (isFresh(a) !== isFresh(b)) return isFresh(a) ? -1 : 1
         if ((a.status === 'shipped') !== (b.status === 'shipped'))
           return a.status === 'shipped' ? 1 : -1
         return (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')
       })
-  }, [orders, query, status])
+  }, [orders, query, status, isManager])
 
   const tiles = [
     { label: t.stats.active, value: stats.active, tone: 'text-slate-900' },
@@ -98,6 +104,10 @@ export default function Home() {
         </Select>
       </div>
 
+      {hasFresh && (
+        <p className="rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-700">{t.freshHint}</p>
+      )}
+
       {isLoading && <p className="text-slate-500">{t.msg.loading}</p>}
       {error && <p className="text-red-600">{error.message}</p>}
       {!isLoading && filtered.length === 0 && (
@@ -111,6 +121,7 @@ export default function Home() {
             order={o}
             assigneeName={nameOf(o.assigned_to)}
             showPrice={isManager}
+            className={isFresh(o) ? 'bg-indigo-50/60 ring-indigo-300' : undefined}
             onClick={() => setEditing(o)}
           />
         ))}
