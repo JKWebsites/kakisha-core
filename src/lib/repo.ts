@@ -7,6 +7,7 @@ import type {
   SpecialistReport,
 } from '@/types'
 import { buildSpecialistReport } from './report'
+import { percentFor } from './utils'
 import { seedEmployees, seedOrders } from './mock'
 import { supabase } from './supabase'
 
@@ -84,6 +85,29 @@ export const repo = {
       return
     }
     fail((await supabase.from('orders').update({ status }).eq('id', id)).error)
+  },
+
+  /**
+   * A specialist takes an unassigned order: assigns them, moves it to in progress and locks
+   * in their current percent. Real specialists use the database function (atomic, and the
+   * only way they may assign). Demo mode and the developer's preview write directly.
+   */
+  async claimOrder(id: string, userId: string, asSpecialist: boolean): Promise<void> {
+    if (supabase && asSpecialist) {
+      fail((await supabase.rpc('claim_order', { p_order: id })).error)
+      return
+    }
+    const employees = await this.listEmployees()
+    const percent = percentFor(employees.find((e) => e.id === userId))
+    const patch = { assigned_to: userId, status: 'in_progress' as const, salary_percent: percent }
+    if (!supabase) {
+      const list = read<Order>(KEY_ORDERS, seedOrders)
+      const target = list.find((o) => o.id === id)
+      if (!target || target.assigned_to) throw new Error('Order is already taken')
+      write(KEY_ORDERS, list.map((o) => (o.id === id ? { ...o, ...patch } : o)))
+      return
+    }
+    fail((await supabase.from('orders').update(patch).eq('id', id).is('assigned_to', null)).error)
   },
 
   async deleteOrder(id: string): Promise<void> {

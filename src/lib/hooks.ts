@@ -57,6 +57,26 @@ export const useSetStatus = () => {
   })
 }
 
+/** Specialist takes an unassigned order by dragging it into in progress. */
+export const useClaimOrder = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, userId, asSpecialist }: { id: string; userId: string; asSpecialist: boolean }) =>
+      repo.claimOrder(id, userId, asSpecialist),
+    onMutate: async ({ id, userId }) => {
+      await qc.cancelQueries({ queryKey: ['orders'] })
+      const prev = qc.getQueryData<Order[]>(['orders'])
+      qc.setQueryData<Order[]>(['orders'], (old) =>
+        old?.map((o) => (o.id === id ? { ...o, assigned_to: userId, status: 'in_progress' } : o)),
+      )
+      return { prev }
+    },
+    // Someone else may have taken it first: roll back, the refetch shows the truth.
+    onError: (_e, _v, ctx) => qc.setQueryData(['orders'], ctx?.prev),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['orders'] }),
+  })
+}
+
 export const useSaveEmployee = () => {
   const qc = useQueryClient()
   return useMutation({

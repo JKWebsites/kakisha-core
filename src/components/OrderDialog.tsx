@@ -190,9 +190,11 @@ export function OrderDialog({
           <Button type="button" variant="secondary" onClick={onClose}>
             {t.action.cancel}
           </Button>
-          <Button type="button" onClick={() => setEditing(true)}>
-            {t.action.edit}
-          </Button>
+          {(isManager || order.assigned_to !== null) && (
+            <Button type="button" onClick={() => setEditing(true)}>
+              {t.action.edit}
+            </Button>
+          )}
         </div>
       </Modal>
     )

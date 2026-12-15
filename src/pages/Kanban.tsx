@@ -15,7 +15,7 @@ import { useRef, useState, type CSSProperties, type ReactNode, type TouchEvent }
 import { OrderCard } from '@/components/OrderCard'
 import { OrderDialog } from '@/components/OrderDialog'
 import { useAuth } from '@/lib/auth'
-import { useSetStatus } from '@/lib/hooks'
+import { useClaimOrder, useSetStatus } from '@/lib/hooks'
 import { t } from '@/lib/strings'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useVisibleOrders } from '@/lib/useVisibleOrders'
@@ -169,9 +169,10 @@ function DraggableCard({
 }
 
 export default function Kanban() {
-  const { isManager } = useAuth()
-  const { orders, nameOf, isLoading } = useVisibleOrders()
+  const { isManager, effectiveUserId, viewAs, demo } = useAuth()
+  const { orders, nameOf, isLoading } = useVisibleOrders({ includeUnassigned: true })
   const setStatus = useSetStatus()
+  const claim = useClaimOrder()
   const wide = useMediaQuery('(min-width: 768px)')
   const [active, setActive] = useState<Order | null>(null)
   const [editing, setEditing] = useState<Order | null>(null)
@@ -201,9 +202,19 @@ export default function Kanban() {
     setActive(null)
     const order = orders.find((o) => o.id === e.active.id)
     const target = e.over?.id as Status | undefined
-    if (order && target && target !== order.status) {
-      setStatus.mutate({ id: order.id, status: target })
+    if (!order || !target) return
+    // A specialist may only move an unassigned order by taking it: into "in progress".
+    if (!isManager && order.assigned_to === null) {
+      if (target === 'in_progress' && effectiveUserId) {
+        claim.mutate({
+          id: order.id,
+          userId: effectiveUserId,
+          asSpecialist: !demo && !viewAs,
+        })
+      }
+      return
     }
+    if (target !== order.status) setStatus.mutate({ id: order.id, status: target })
   }
 
   const toggle = (s: Status) =>
@@ -227,6 +238,9 @@ export default function Kanban() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold">{t.nav.kanban}</h1>
       {isLoading && <p className="text-slate-500">{t.msg.loading}</p>}
+      {!isManager && orders.some((o) => o.assigned_to === null) && (
+        <p className="rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-700">{t.claimHint}</p>
+      )}
 
       <DndContext
         sensors={sensors}
