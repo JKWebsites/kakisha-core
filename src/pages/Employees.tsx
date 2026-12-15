@@ -77,7 +77,7 @@ export default function Employees() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold">{t.nav.employees}</h1>
         {isManager && demo && (
           <Button onClick={() => setCreating(true)}>
@@ -92,7 +92,7 @@ export default function Employees() {
       )}
       {isLoading && <p className="text-slate-500">{t.msg.loading}</p>}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {employees.map((e) => (
           <Card
             key={e.id}

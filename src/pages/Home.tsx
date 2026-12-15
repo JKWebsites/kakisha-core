@@ -55,7 +55,7 @@ export default function Home() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold">{t.nav.home}</h1>
         {isManager && (
           <Button onClick={() => setCreating(true)}>
@@ -104,7 +104,7 @@ export default function Home() {
         <p className="py-10 text-center text-slate-500">{t.msg.noOrders}</p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {filtered.map((o) => (
           <OrderCard
             key={o.id}

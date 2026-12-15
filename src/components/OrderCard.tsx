@@ -8,7 +8,7 @@ export function StatusBadge({ status }: { status: Order['status'] }) {
   return (
     <span
       className={cn(
-        'inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset',
+        'inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset',
         statusStyle[status],
       )}
     >
@@ -39,7 +39,7 @@ export function OrderCard({
     <Card
       onClick={onClick}
       className={cn(
-        'space-y-3 transition',
+        'min-w-0 space-y-3 transition',
         onClick && 'cursor-pointer hover:shadow-md hover:ring-indigo-300',
         className,
       )}
@@ -53,11 +53,11 @@ export function OrderCard({
       </div>
 
       {order.description && (
-        <p className="line-clamp-2 text-sm text-slate-600">{order.description}</p>
+        <p className="line-clamp-2 text-sm break-words text-slate-600">{order.description}</p>
       )}
 
       <div className="flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
-        <div className="space-y-1 text-sm">
+        <div className="min-w-0 space-y-1 text-sm">
           <div className={cn('flex items-center gap-1.5', dl.tone)}>
             <CalendarDays size={14} />
             {dl.label}
@@ -68,7 +68,7 @@ export function OrderCard({
           </div>
         </div>
         {showPrice && (
-          <div className="text-right text-lg font-bold text-slate-900">
+          <div className="shrink-0 text-right text-lg font-bold text-slate-900">
             {formatMoney(order.price, order.currency)}
           </div>
         )}

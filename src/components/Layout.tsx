@@ -18,7 +18,7 @@ export function Layout() {
   const link = (mobile: boolean) => ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex items-center gap-3 rounded-lg text-sm font-medium transition',
-      mobile ? 'flex-1 flex-col gap-0.5 py-2 text-[11px]' : 'px-3 py-2.5',
+      mobile ? 'min-w-0 flex-1 flex-col gap-0.5 py-2 text-[11px]' : 'px-3 py-2.5',
       isActive
         ? mobile
           ? 'text-indigo-600'
