@@ -1,5 +1,5 @@
 import { BarChart3, Home, KanbanSquare, LogOut, Users } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useAuth } from '@/lib/auth'
 import { isProduction } from '@/lib/env'
@@ -10,6 +10,7 @@ import { ViewAsSwitcher } from './ViewAsSwitcher'
 
 export function Layout() {
   const { profile, isManager, demo, signOut, role, viewAs } = useAuth()
+  const { pathname } = useLocation()
 
   // Tab title marks non-production builds so they are never mistaken for the real site.
   useEffect(() => {
@@ -91,7 +92,8 @@ export function Layout() {
         {demo && (
           <div className="bg-amber-50 px-4 py-2 text-xs text-amber-800">{t.msg.demoMode}</div>
         )}
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-6">
+        {/* The Kanban board uses the full width; other pages keep the readable 7xl cap. */}
+        <main className={cn('mx-auto w-full flex-1 p-4 md:p-6', pathname === '/kanban' ? 'max-w-none' : 'max-w-7xl')}>
           <Outlet />
         </main>
       </div>

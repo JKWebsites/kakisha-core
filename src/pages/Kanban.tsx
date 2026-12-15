@@ -49,14 +49,14 @@ function StatusPill({ status }: { status: Status }) {
   )
 }
 
-/** Desktop/tablet column (side by side, scrolls horizontally). */
+/** Desktop/tablet column: shares the free width equally, scrolls horizontally below 18rem each. */
 function Column({ status, count, children }: { status: Status; count: number; children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
   return (
     <section
       ref={setNodeRef}
       className={cn(
-        'flex w-72 shrink-0 flex-col rounded-xl bg-slate-100 p-3 transition',
+        'flex min-w-72 flex-1 basis-72 flex-col rounded-xl bg-slate-100 p-3 transition',
         isOver && 'bg-indigo-100 ring-2 ring-indigo-300',
       )}
     >
@@ -195,6 +195,7 @@ export default function Kanban() {
   const claim = useClaimOrder()
   const wide = useMediaQuery('(min-width: 768px)')
   const [active, setActive] = useState<Order | null>(null)
+  const [activeWidth, setActiveWidth] = useState<number | null>(null)
   const [editing, setEditing] = useState<Order | null>(null)
   const [collapsed, setCollapsed] = useState<Set<Status>>(new Set(['shipped']))
 
@@ -211,6 +212,7 @@ export default function Kanban() {
 
   const onStart = (e: DragStartEvent) => {
     setActive(orders.find((o) => o.id === e.active.id) ?? null)
+    setActiveWidth(e.active.rect.current.initial?.width ?? null) // dragged card keeps its column width
     try {
       navigator.vibrate?.(30) // haptic tick on devices that support it
     } catch {
@@ -318,7 +320,10 @@ export default function Kanban() {
 
         <DragOverlay>
           {active && (
-            <div className={cn('rotate-2 shadow-xl', wide ? 'w-68' : 'w-[calc(100vw-3.5rem)]')}>
+            <div
+              className={cn('rotate-2 shadow-xl', !wide && 'w-[calc(100vw-3.5rem)]')}
+              style={wide ? { width: activeWidth ?? 272 } : undefined}
+            >
               {card(active)}
             </div>
           )}
