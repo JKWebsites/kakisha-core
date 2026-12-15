@@ -102,7 +102,7 @@ export default function Employees() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">{t.nav.employees}</h1>
+        <h1 className="text-xl font-bold [overflow-wrap:anywhere]">{t.nav.employees}</h1>
         {isManager && demo && (
           <Button onClick={() => setCreating(true)}>
             <Plus size={16} />
@@ -128,8 +128,8 @@ export default function Employees() {
                 {e.full_name.charAt(0)}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold">{e.full_name}</div>
-                <div className="truncate text-xs text-slate-500">{e.email}</div>
+                <div className="font-semibold break-words">{e.full_name}</div>
+                <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{e.email}</div>
               </div>
               <div className="shrink-0 text-xs text-slate-500">{t.role[e.role]}</div>
             </div>

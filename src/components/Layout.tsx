@@ -26,7 +26,7 @@ export function Layout() {
   const link = (mobile: boolean) => ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex items-center gap-3 rounded-lg text-sm font-medium transition',
-      mobile ? 'min-w-0 flex-auto flex-col gap-0.5 px-0.5 py-2 text-[10px] min-[380px]:text-[11px]' : 'px-3 py-2.5',
+      mobile ? 'flex-auto flex-col gap-0.5 px-0.5 py-2 text-[10px] min-[380px]:text-[11px]' : 'px-3 py-2.5',
       isActive
         ? mobile
           ? 'text-indigo-600'
@@ -35,7 +35,7 @@ export function Layout() {
     )
 
   return (
-    <div className="min-h-dvh md:flex">
+    <div className="flex min-h-dvh flex-col md:flex-row">
       {/* On short / zoomed-in screens the sidebar pins to the viewport and scrolls by itself, so the
           user block and logout stay reachable. Taller screens keep the original layout. */}
       <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-4 md:flex [@media(max-height:760px)]:sticky [@media(max-height:760px)]:top-0 [@media(max-height:760px)]:h-dvh [@media(max-height:760px)]:self-start [@media(max-height:760px)]:overflow-y-auto">
@@ -68,7 +68,7 @@ export function Layout() {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
+      <div className="flex min-w-0 flex-1 flex-col">
         <header className="safe-top flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
           <Logo height={38} />
           {!demo && (
@@ -96,11 +96,12 @@ export function Layout() {
         </main>
       </div>
 
-      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white md:hidden">
+      {/* In flow and sticky (not fixed): with large system text the bar grows taller and pushes the page up instead of covering it. */}
+      <nav className="safe-bottom sticky bottom-0 z-40 flex overflow-x-auto border-t border-slate-200 bg-white md:hidden">
         {items.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} className={link(true)}>
             <Icon size={20} />
-            <span className="max-w-full truncate">{label}</span>
+            <span className="text-center leading-tight break-words">{label}</span>
           </NavLink>
         ))}
       </nav>

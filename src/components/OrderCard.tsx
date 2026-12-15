@@ -44,10 +44,10 @@ export function OrderCard({
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="truncate font-semibold">{order.name}</h3>
-          <p className="truncate text-sm text-slate-500">{order.customer_name}</p>
+      <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+        <div className="min-w-[8rem] flex-1">
+          <h3 className="line-clamp-2 font-semibold break-words">{order.name}</h3>
+          <p className="line-clamp-2 text-sm break-words text-slate-500">{order.customer_name}</p>
         </div>
         {showStatus && <StatusBadge status={order.status} />}
       </div>

@@ -169,7 +169,7 @@ export function OrderDialog({
               salaryPercent={order.salary_percent}
             />
           )}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
             <Row label={t.field.deadline}>
               {order.deadline && (
                 <>
@@ -215,8 +215,8 @@ export function OrderDialog({
 
         {isManager && (
           <>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-2">
+            <div className="flex flex-wrap gap-3">
+              <div className="min-w-[8rem] flex-[2]">
                 <Field label={t.field.price}>
                   <Input
                     type="number"
@@ -228,13 +228,15 @@ export function OrderDialog({
                   />
                 </Field>
               </div>
-              <Field label={t.field.currency}>
-                <Select value={form.currency} onChange={(e) => set('currency', e.target.value as Currency)}>
-                  {CURRENCIES.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </Select>
-              </Field>
+              <div className="min-w-[6rem] flex-1">
+                <Field label={t.field.currency}>
+                  <Select value={form.currency} onChange={(e) => set('currency', e.target.value as Currency)}>
+                    {CURRENCIES.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
             </div>
             <Field label={t.field.expenses}>
               <Input

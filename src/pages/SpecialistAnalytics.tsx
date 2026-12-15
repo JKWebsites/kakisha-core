@@ -20,7 +20,7 @@ function Stat({
 }) {
   return (
     <Card className={className}>
-      <div className="text-xs text-slate-500">{label}</div>
+      <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{label}</div>
       <div className={cn('text-2xl font-bold tabular-nums', tone)}>{value}</div>
     </Card>
   )
@@ -39,13 +39,13 @@ function Money({
 }) {
   return (
     <Card className="col-span-2 sm:col-span-1">
-      <div className="text-xs text-slate-500">{title}</div>
+      <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{title}</div>
       {rows.length === 0 ? (
         <div className="text-2xl font-bold">—</div>
       ) : (
         <div className="space-y-0.5">
           {rows.map((x) => (
-            <div key={x.currency} className={cn('text-xl font-bold sm:text-2xl', tone)}>
+            <div key={x.currency} className={cn('text-xl font-bold break-words sm:text-2xl', tone)}>
               {formatMoney(x.amount, x.currency)}
             </div>
           ))}
@@ -83,7 +83,7 @@ export default function SpecialistAnalytics() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">{t.mine.title}</h1>
+        <h1 className="text-xl font-bold [overflow-wrap:anywhere]">{t.mine.title}</h1>
         <PeriodSelect state={state} />
       </div>
 
@@ -97,10 +97,10 @@ export default function SpecialistAnalytics() {
         <div className="p-8 text-center text-slate-500">{t.msg.loading}</div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-3 sm:grid-cols-3">
             <Stat label={t.mine.orders} value={total} />
             <Stat label={t.mine.done} value={done} tone="text-emerald-600" />
-            <Stat label={t.mine.rate} value={`${rate}%`} className="col-span-2 sm:col-span-1" />
+            <Stat label={t.mine.rate} value={`${rate}%`} className="col-span-full sm:col-span-1" />
             <Stat label={t.mine.active} value={report.active} />
             <Stat
               label={t.mine.overdue}
@@ -112,8 +112,8 @@ export default function SpecialistAnalytics() {
           <div className="grid grid-cols-2 gap-3">
             {a?.type === 'fixed' ? (
               <Card className="col-span-2">
-                <div className="text-xs text-slate-500">{t.mine.fixedSalary}</div>
-                <div className="text-xl font-bold sm:text-2xl">
+                <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.mine.fixedSalary}</div>
+                <div className="text-xl font-bold break-words sm:text-2xl">
                   {formatMoney(a.value, 'GEL')}{' '}
                   <span className="text-sm font-normal text-slate-500">/ {t.mine.perMonth}</span>
                 </div>
@@ -156,7 +156,7 @@ export default function SpecialistAnalytics() {
                     </div>
                   </div>
                   <div className="rounded-lg bg-slate-50 px-3 py-2">
-                    <div className="text-xs text-slate-500">{t.mine.teamAvg}</div>
+                    <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.mine.teamAvg}</div>
                     <div className="text-lg font-bold">{avg.toFixed(1)}</div>
                   </div>
                 </div>
@@ -168,7 +168,7 @@ export default function SpecialistAnalytics() {
                         <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
                           <span
                             className={cn(
-                              'min-w-0 truncate',
+                              'min-w-0 break-words',
                               isMe ? 'font-semibold text-indigo-700' : 'text-slate-700',
                             )}
                           >

@@ -27,7 +27,7 @@ function BarList({
       {rows.map((r) => (
         <li key={r.key}>
           <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-            <span className="min-w-0 truncate text-slate-700">{r.label}</span>
+            <span className="min-w-0 break-words text-slate-700">{r.label}</span>
             <span className="font-semibold tabular-nums">{r.value}</span>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
@@ -99,7 +99,7 @@ export default function Analytics() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">{t.nav.analytics}</h1>
+        <h1 className="text-xl font-bold [overflow-wrap:anywhere]">{t.nav.analytics}</h1>
         <PeriodSelect state={state} />
       </div>
 
@@ -107,13 +107,13 @@ export default function Analytics() {
 
       <div className="grid grid-cols-2 gap-3">
         <Card className="col-span-2 sm:col-span-1">
-          <div className="text-xs text-slate-500">{t.analytics.turnover}</div>
+          <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.analytics.turnover}</div>
           {totals.length === 0 ? (
             <div className="text-2xl font-bold">—</div>
           ) : (
             <div className="space-y-0.5">
               {totals.map((x) => (
-                <div key={x.currency} className="text-xl font-bold sm:text-2xl">
+                <div key={x.currency} className="text-xl font-bold break-words sm:text-2xl">
                   {formatMoney(x.turnover, x.currency)}
                 </div>
               ))}
@@ -121,7 +121,7 @@ export default function Analytics() {
           )}
         </Card>
         <Card className="col-span-2 sm:col-span-1">
-          <div className="text-xs text-slate-500">{t.analytics.profit}</div>
+          <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.analytics.profit}</div>
           {totals.length === 0 ? (
             <div className="text-2xl font-bold">—</div>
           ) : (
@@ -138,7 +138,7 @@ export default function Analytics() {
           )}
         </Card>
         <Card className="col-span-2">
-          <div className="text-xs text-slate-500">{t.analytics.orders}</div>
+          <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.analytics.orders}</div>
           <div className="text-2xl font-bold">{orders.length}</div>
         </Card>
       </div>

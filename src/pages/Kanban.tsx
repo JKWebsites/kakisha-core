@@ -261,7 +261,7 @@ export default function Kanban() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">{t.nav.kanban}</h1>
+      <h1 className="text-xl font-bold [overflow-wrap:anywhere]">{t.nav.kanban}</h1>
       {isLoading && <p className="text-slate-500">{t.msg.loading}</p>}
       {notice && (
         <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">

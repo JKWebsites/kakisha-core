@@ -23,7 +23,7 @@ export function PeriodSelect({ state }: { state: PeriodState }) {
 export function CustomRange({ state }: { state: PeriodState }) {
   if (state.period !== 'custom') return null
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
       <Field label={t.analytics.from}>
         <Input
           type="date"

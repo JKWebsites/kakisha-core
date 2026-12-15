@@ -62,7 +62,7 @@ export default function Home() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">{t.nav.home}</h1>
+        <h1 className="text-xl font-bold [overflow-wrap:anywhere]">{t.nav.home}</h1>
         {isManager && (
           <Button onClick={() => setCreating(true)}>
             <Plus size={16} />
@@ -71,10 +71,10 @@ export default function Home() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {tiles.map((s) => (
           <Card key={s.label}>
-            <div className="text-xs text-slate-500">{s.label}</div>
+            <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{s.label}</div>
             <div className={`text-3xl font-bold ${s.tone}`}>{s.value}</div>
           </Card>
         ))}
