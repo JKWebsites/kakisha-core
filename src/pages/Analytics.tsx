@@ -73,15 +73,28 @@ export default function Analytics() {
     color: STATUS_BAR[s],
   }))
 
-  const employeeRows = employees
-    .filter((e) => e.role !== 'developer')
+  const workers = employees.filter((e) => e.role !== 'developer')
+  const byValue = (a: { value: number }, b: { value: number }) => b.value - a.value
+
+  // Current load: everything not shipped yet, whatever the selected period is.
+  const currentLoadRows = workers
     .map((e) => ({
       key: e.id,
       label: e.full_name,
-      value: orders.filter((o) => o.assigned_to === e.id && o.status !== 'shipped').length,
+      value: allOrders.filter((o) => o.assigned_to === e.id && o.status !== 'shipped').length,
       color: 'bg-indigo-500',
     }))
-    .sort((a, b) => b.value - a.value)
+    .sort(byValue)
+
+  // Load for the period: all orders taken in it, finished or not.
+  const periodLoadRows = workers
+    .map((e) => ({
+      key: e.id,
+      label: e.full_name,
+      value: orders.filter((o) => o.assigned_to === e.id).length,
+      color: 'bg-teal-500',
+    }))
+    .sort(byValue)
 
   return (
     <div className="space-y-4">
@@ -130,14 +143,20 @@ export default function Analytics() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card>
           <h2 className="mb-3 text-sm font-semibold">{t.analytics.byStatus}</h2>
           <BarList rows={statusRows} />
         </Card>
         <Card>
-          <h2 className="mb-3 text-sm font-semibold">{t.analytics.byEmployee}</h2>
-          <BarList rows={employeeRows} />
+          <h2 className="text-sm font-semibold">{t.analytics.currentLoad}</h2>
+          <p className="mb-3 text-xs text-slate-500">{t.analytics.currentLoadHint}</p>
+          <BarList rows={currentLoadRows} />
+        </Card>
+        <Card className="md:col-span-2 xl:col-span-1">
+          <h2 className="text-sm font-semibold">{t.analytics.periodLoad}</h2>
+          <p className="mb-3 text-xs text-slate-500">{t.analytics.periodLoadHint}</p>
+          <BarList rows={periodLoadRows} />
         </Card>
       </div>
     </div>

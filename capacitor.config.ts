@@ -7,7 +7,8 @@ const config: CapacitorConfig = {
   appName: 'Kakisha Core',
   webDir: 'dist',
   server: {
-    url: 'https://kakisha-core.netlify.app',
+    // Set CAP_SERVER_URL to build a test APK against another deploy (e.g. develop).
+    url: process.env.CAP_SERVER_URL ?? 'https://kakisha-core.netlify.app',
     // Local page shown (from webDir) when the site cannot be reached.
     errorPath: 'offline.html',
   },
