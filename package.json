@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "@dnd-kit/core": "^6.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.7",
@@ -21,6 +23,7 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",

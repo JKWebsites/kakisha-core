@@ -64,7 +64,7 @@ export function Layout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+        <header className="safe-top flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
           <span className="font-bold text-indigo-700">{t.appName}</span>
           {!demo && (
             <button onClick={() => void signOut()} aria-label={t.action.logout} className="text-slate-500">

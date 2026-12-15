@@ -50,3 +50,8 @@ body {
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* Keeps the header below the phone's status bar (clock, battery) in the app. */
+.safe-top {
+  padding-top: calc(env(safe-area-inset-top) + 0.75rem);
+}

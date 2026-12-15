@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kakisha Core</string>
+    <string name="title_activity_main">Kakisha Core</string>
+    <string name="package_name">ge.kakisha.core</string>
+    <string name="custom_url_scheme">ge.kakisha.core</string>
+</resources>
