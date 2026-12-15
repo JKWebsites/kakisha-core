@@ -17,6 +17,7 @@ export interface Order {
   customer_name: string
   description: string
   price: number
+  expenses: number // same currency as price
   currency: Currency
   deadline: string | null // YYYY-MM-DD
   status: Status

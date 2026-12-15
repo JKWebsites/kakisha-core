@@ -14,6 +14,7 @@ const o = (
 ): Order => ({
   id: `o${n}`,
   description: '',
+  expenses: 0,
   currency: 'GEL',
   deadline: null,
   status: 'backlog',
@@ -24,11 +25,11 @@ const o = (
 })
 
 export const seedOrders = (): Order[] => [
-  o(1, { name: 'ვებგვერდი', customer_name: 'ლევან გელაშვილი', price: 2400, deadline: addDays(-2), status: 'in_progress', assigned_to: 'e2', description: 'კორპორატიული საიტი 5 გვერდით' }),
-  o(2, { name: 'ლოგოს დიზაინი', customer_name: 'მარიამ წულაძე', price: 450, deadline: addDays(2), status: 'review', assigned_to: 'e3' }),
-  o(3, { name: 'მობილური აპლიკაცია', customer_name: 'თამარ ხარაიშვილი', price: 5200, currency: 'USD', deadline: addDays(21), status: 'todo', assigned_to: 'e2', notes: 'საჭიროა iOS და Android' }),
-  o(4, { name: 'ონლაინ მაღაზია', customer_name: 'ზურაბ ჯანელიძე', price: 3100, deadline: addDays(9), status: 'backlog' }),
-  o(5, { name: 'SEO ოპტიმიზაცია', customer_name: 'ანა ბოლქვაძე', price: 800, currency: 'EUR', deadline: addDays(5), status: 'in_progress', assigned_to: 'e3' }),
-  o(6, { name: 'ბანერები', customer_name: 'ნიკა ორჯონიკიძე', price: 300, deadline: addDays(-12), status: 'shipped', assigned_to: 'e3' }),
-  o(7, { name: 'CRM სისტემა', customer_name: 'ირაკლი შენგელია', price: 7800, deadline: addDays(40), status: 'todo', assigned_to: 'e2' }),
+  o(1, { name: 'ვებგვერდი', customer_name: 'ლევან გელაშვილი', price: 2400, expenses: 960, deadline: addDays(-2), status: 'in_progress', assigned_to: 'e2', description: 'კორპორატიული საიტი 5 გვერდით' }),
+  o(2, { name: 'ლოგოს დიზაინი', customer_name: 'მარიამ წულაძე', price: 450, expenses: 180, deadline: addDays(2), status: 'review', assigned_to: 'e3' }),
+  o(3, { name: 'მობილური აპლიკაცია', customer_name: 'თამარ ხარაიშვილი', price: 5200, expenses: 2080, currency: 'USD', deadline: addDays(21), status: 'todo', assigned_to: 'e2', notes: 'საჭიროა iOS და Android' }),
+  o(4, { name: 'ონლაინ მაღაზია', customer_name: 'ზურაბ ჯანელიძე', price: 3100, expenses: 1240, deadline: addDays(9), status: 'backlog' }),
+  o(5, { name: 'SEO ოპტიმიზაცია', customer_name: 'ანა ბოლქვაძე', price: 800, expenses: 320, currency: 'EUR', deadline: addDays(5), status: 'in_progress', assigned_to: 'e3' }),
+  o(6, { name: 'ბანერები', customer_name: 'ნიკა ორჯონიკიძე', price: 300, expenses: 120, deadline: addDays(-12), status: 'shipped', assigned_to: 'e3' }),
+  o(7, { name: 'CRM სისტემა', customer_name: 'ირაკლი შენგელია', price: 7800, expenses: 3120, deadline: addDays(40), status: 'todo', assigned_to: 'e2' }),
 ]

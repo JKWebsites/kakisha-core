@@ -65,10 +65,13 @@ export default function Analytics() {
     return allOrders.filter((o) => new Date(o.created_at).getTime() >= start)
   }, [allOrders, period, from, to])
 
-  const totals = CURRENCIES.map((c) => ({
-    currency: c,
-    value: orders.filter((o) => o.currency === c).reduce((s, o) => s + o.price, 0),
-  })).filter((x) => x.value > 0)
+  // Per currency: turnover = sum of prices, profit = turnover minus expenses.
+  const totals = CURRENCIES.map((c) => {
+    const rows = orders.filter((o) => o.currency === c)
+    const turnover = rows.reduce((s, o) => s + o.price, 0)
+    const expenses = rows.reduce((s, o) => s + o.expenses, 0)
+    return { currency: c, turnover, profit: turnover - expenses, used: rows.length > 0 }
+  }).filter((x) => x.used)
 
   const statusRows = STATUSES.map((s) => ({
     key: s,
@@ -128,20 +131,37 @@ export default function Analytics() {
 
       <div className="grid grid-cols-2 gap-3">
         <Card className="col-span-2 sm:col-span-1">
-          <div className="text-xs text-slate-500">{t.analytics.total}</div>
+          <div className="text-xs text-slate-500">{t.analytics.turnover}</div>
           {totals.length === 0 ? (
             <div className="text-2xl font-bold">—</div>
           ) : (
             <div className="space-y-0.5">
               {totals.map((x) => (
                 <div key={x.currency} className="text-xl font-bold sm:text-2xl">
-                  {formatMoney(x.value, x.currency)}
+                  {formatMoney(x.turnover, x.currency)}
                 </div>
               ))}
             </div>
           )}
         </Card>
         <Card className="col-span-2 sm:col-span-1">
+          <div className="text-xs text-slate-500">{t.analytics.profit}</div>
+          {totals.length === 0 ? (
+            <div className="text-2xl font-bold">—</div>
+          ) : (
+            <div className="space-y-0.5">
+              {totals.map((x) => (
+                <div
+                  key={x.currency}
+                  className={`text-xl font-bold sm:text-2xl ${x.profit < 0 ? 'text-red-600' : 'text-emerald-600'}`}
+                >
+                  {formatMoney(x.profit, x.currency)}
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+        <Card className="col-span-2">
           <div className="text-xs text-slate-500">{t.analytics.orders}</div>
           <div className="text-2xl font-bold">{orders.length}</div>
         </Card>

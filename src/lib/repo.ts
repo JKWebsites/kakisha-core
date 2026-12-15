@@ -31,13 +31,14 @@ const fail = (error: { message: string } | null) => {
 const normalize = (r: Order): Order => ({
   ...r,
   price: Number(r.price),
+  expenses: Number(r.expenses ?? 0),
   description: r.description ?? '',
   notes: r.notes ?? '',
 })
 
 export const repo = {
   async listOrders(): Promise<Order[]> {
-    if (!supabase) return read<Order>(KEY_ORDERS, seedOrders)
+    if (!supabase) return read<Order>(KEY_ORDERS, seedOrders).map(normalize)
     const { data, error } = await supabase
       .from('orders')
       .select('*')

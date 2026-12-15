@@ -18,7 +18,7 @@ export function Layout() {
   const link = (mobile: boolean) => ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex items-center gap-3 rounded-lg text-sm font-medium transition',
-      mobile ? 'min-w-0 flex-1 flex-col gap-0.5 py-2 text-[11px]' : 'px-3 py-2.5',
+      mobile ? 'flex-auto flex-col gap-0.5 px-0.5 py-2 text-[10px] min-[380px]:text-[11px]' : 'px-3 py-2.5',
       isActive
         ? mobile
           ? 'text-indigo-600'
@@ -83,7 +83,7 @@ export function Layout() {
         {items.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} className={link(true)}>
             <Icon size={20} />
-            <span className="max-w-full truncate px-1">{label}</span>
+            <span className="whitespace-nowrap">{label}</span>
           </NavLink>
         ))}
       </nav>

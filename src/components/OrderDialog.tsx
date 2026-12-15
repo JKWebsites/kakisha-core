@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '@/lib/auth'
 import { useDeleteOrder, useEmployees, useSaveOrder } from '@/lib/hooks'
 import { t } from '@/lib/strings'
+import { cn, deadlineInfo, formatDate, formatMoney } from '@/lib/utils'
 import { CURRENCIES, STATUSES, type Currency, type Order, type OrderInput, type Status } from '@/types'
+import { StatusBadge } from './OrderCard'
 import { Button, Field, Input, Modal, Select, Textarea } from './ui'
 
 const empty: OrderInput = {
@@ -10,6 +12,7 @@ const empty: OrderInput = {
   customer_name: '',
   description: '',
   price: 0,
+  expenses: 0,
   currency: 'GEL',
   deadline: null,
   status: 'backlog',
@@ -17,7 +20,19 @@ const empty: OrderInput = {
   notes: '',
 }
 
-/** Managers edit everything. Specialists may only change status and notes. */
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className="mt-0.5 text-sm break-words whitespace-pre-wrap">{children || '—'}</dd>
+    </div>
+  )
+}
+
+/**
+ * Opens read-only; "რედაქტირება" switches to the form. New orders open straight in the form.
+ * Managers edit everything. Specialists may only change status and notes.
+ */
 export function OrderDialog({
   order,
   onClose,
@@ -29,6 +44,7 @@ export function OrderDialog({
   const { data: employees = [] } = useEmployees()
   const save = useSaveOrder()
   const del = useDeleteOrder()
+  const [editing, setEditing] = useState(!order)
   const [form, setForm] = useState<OrderInput>(order ? { ...order } : empty)
   const [error, setError] = useState('')
 
@@ -43,6 +59,7 @@ export function OrderDialog({
       customer_name: form.customer_name,
       description: form.description,
       price: form.price,
+      expenses: form.expenses,
       currency: form.currency,
       deadline: form.deadline,
       status: form.status,
@@ -60,6 +77,69 @@ export function OrderDialog({
     del.mutate(order.id, { onSuccess: onClose, onError: (err) => setError(err.message) })
   }
 
+  /** Back from the edit form: discard changes and return to the read-only view. */
+  const backToView = () => {
+    if (!order) return onClose()
+    setForm({ ...order })
+    setError('')
+    setEditing(false)
+  }
+
+  if (order && !editing) {
+    const profit = order.price - order.expenses
+    const dl = deadlineInfo(order.deadline, order.status)
+    const assignee = employees.find((e) => e.id === order.assigned_to)?.full_name
+    return (
+      <Modal title={order.name} onClose={onClose}>
+        <dl className="space-y-3">
+          <Row label={t.field.customer}>{order.customer_name}</Row>
+          <Row label={t.field.description}>{order.description}</Row>
+          {isManager && (
+            <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3">
+              <Row label={t.field.price}>{formatMoney(order.price, order.currency)}</Row>
+              <Row label={t.field.expenses}>{formatMoney(order.expenses, order.currency)}</Row>
+              <div className="col-span-2">
+                <dt className="text-xs text-slate-500">{t.field.profit}</dt>
+                <dd
+                  className={cn(
+                    'mt-0.5 text-lg font-bold',
+                    profit < 0 ? 'text-red-600' : 'text-emerald-600',
+                  )}
+                >
+                  {formatMoney(profit, order.currency)}
+                </dd>
+              </div>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <Row label={t.field.deadline}>
+              {order.deadline && (
+                <>
+                  {formatDate(order.deadline)}
+                  <span className={cn('block text-xs', dl.tone)}>{dl.label}</span>
+                </>
+              )}
+            </Row>
+            <Row label={t.field.status}>
+              <StatusBadge status={order.status} />
+            </Row>
+          </div>
+          <Row label={t.field.assignee}>{assignee ?? t.msg.unassigned}</Row>
+          <Row label={t.field.notes}>{order.notes}</Row>
+        </dl>
+
+        <div className="flex justify-end gap-2 pt-5">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {t.action.cancel}
+          </Button>
+          <Button type="button" onClick={() => setEditing(true)}>
+            {t.action.edit}
+          </Button>
+        </div>
+      </Modal>
+    )
+  }
+
   return (
     <Modal title={order ? order.name : t.action.newOrder} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
@@ -74,27 +154,50 @@ export function OrderDialog({
         </Field>
 
         {isManager && (
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">
-              <Field label={t.field.price}>
-                <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  required
-                  value={form.price}
-                  onChange={(e) => set('price', Number(e.target.value))}
-                />
+          <>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="col-span-2">
+                <Field label={t.field.price}>
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    required
+                    value={form.price}
+                    onChange={(e) => set('price', Number(e.target.value))}
+                  />
+                </Field>
+              </div>
+              <Field label={t.field.currency}>
+                <Select value={form.currency} onChange={(e) => set('currency', e.target.value as Currency)}>
+                  {CURRENCIES.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </Select>
               </Field>
             </div>
-            <Field label={t.field.currency}>
-              <Select value={form.currency} onChange={(e) => set('currency', e.target.value as Currency)}>
-                {CURRENCIES.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </Select>
+            <Field label={t.field.expenses}>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                required
+                value={form.expenses}
+                onChange={(e) => set('expenses', Number(e.target.value))}
+              />
             </Field>
-          </div>
+            <p className="text-sm text-slate-500">
+              {t.field.profit}:{' '}
+              <span
+                className={cn(
+                  'font-semibold',
+                  form.price - form.expenses < 0 ? 'text-red-600' : 'text-emerald-600',
+                )}
+              >
+                {formatMoney(form.price - form.expenses, form.currency)}
+              </span>
+            </p>
+          </>
         )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -118,10 +221,10 @@ export function OrderDialog({
             {employees
               .filter((emp) => emp.role !== 'developer')
               .map((emp) => (
-              <option key={emp.id} value={emp.id}>
-                {emp.full_name}
-              </option>
-            ))}
+                <option key={emp.id} value={emp.id}>
+                  {emp.full_name}
+                </option>
+              ))}
           </Select>
         </Field>
 
@@ -140,7 +243,7 @@ export function OrderDialog({
             )}
           </div>
           <div className="flex gap-2">
-            <Button type="button" variant="secondary" onClick={onClose}>
+            <Button type="button" variant="secondary" onClick={backToView}>
               {t.action.cancel}
             </Button>
             <Button type="submit" disabled={save.isPending}>

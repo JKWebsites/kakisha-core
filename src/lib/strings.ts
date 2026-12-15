@@ -30,6 +30,8 @@ export const t = {
     customer: 'კლიენტის სახელი და გვარი',
     description: 'აღწერა',
     price: 'ფასი',
+    expenses: 'ხარჯები',
+    profit: 'მოგება',
     currency: 'ვალუტა',
     deadline: 'ვადა',
     status: 'სტატუსი',
@@ -48,6 +50,7 @@ export const t = {
     login: 'შესვლა',
     logout: 'გასვლა',
     add: 'დამატება',
+    edit: 'რედაქტირება',
   },
   msg: {
     search: 'ძებნა...',
@@ -90,6 +93,8 @@ export const t = {
     byStatus: 'შეკვეთები სტატუსის მიხედვით',
     byEmployee: 'დატვირთვა თანამშრომლების მიხედვით',
     total: 'ჯამური ღირებულება',
+    turnover: 'ჯამური ბრუნვა',
+    profit: 'ჯამური მოგება',
     orders: 'შეკვეთები',
   },
 }
