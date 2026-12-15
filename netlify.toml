@@ -6,3 +6,14 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Which environment a deploy is. The Supabase URL/key differ per context and are set in
+# the Netlify UI (Site configuration -> Environment variables -> scope by deploy context).
+[context.production.environment]
+  VITE_APP_ENV = "production"
+
+[context.branch-deploy.environment]
+  VITE_APP_ENV = "develop"
+
+[context.deploy-preview.environment]
+  VITE_APP_ENV = "develop"
