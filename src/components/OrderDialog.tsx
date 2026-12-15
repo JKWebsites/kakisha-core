@@ -115,7 +115,9 @@ export function OrderDialog({
         <Field label={t.field.assignee}>
           <Select disabled={lock} value={form.assigned_to ?? ''} onChange={(e) => set('assigned_to', e.target.value || null)}>
             <option value="">{t.msg.unassigned}</option>
-            {employees.map((emp) => (
+            {employees
+              .filter((emp) => emp.role !== 'developer')
+              .map((emp) => (
               <option key={emp.id} value={emp.id}>
                 {emp.full_name}
               </option>

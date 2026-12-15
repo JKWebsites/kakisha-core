@@ -9,10 +9,12 @@ import type { Employee, Role } from '@/types'
 function EmployeeDialog({
   employee,
   demo,
+  canAssignDeveloper,
   onClose,
 }: {
   employee: Employee | null
   demo: boolean
+  canAssignDeveloper: boolean
   onClose: () => void
 }) {
   const save = useSaveEmployee()
@@ -44,6 +46,9 @@ function EmployeeDialog({
           <Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
             <option value="specialist">{t.role.specialist}</option>
             <option value="manager">{t.role.manager}</option>
+            {(canAssignDeveloper || employee?.role === 'developer') && (
+              <option value="developer">{t.role.developer}</option>
+            )}
           </Select>
         </Field>
         {error && <p className="text-sm text-red-600">{error}</p>}
@@ -61,7 +66,7 @@ function EmployeeDialog({
 }
 
 export default function Employees() {
-  const { isManager, demo } = useAuth()
+  const { isManager, isDeveloper, demo } = useAuth()
   const { data: employees = [], isLoading } = useEmployees()
   const { data: orders = [] } = useOrders()
   const [editing, setEditing] = useState<Employee | null>(null)
@@ -116,6 +121,7 @@ export default function Employees() {
           key={editing?.id ?? 'new'}
           employee={editing}
           demo={demo}
+          canAssignDeveloper={isDeveloper}
           onClose={() => {
             setCreating(false)
             setEditing(null)

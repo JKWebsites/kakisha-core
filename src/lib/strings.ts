@@ -18,7 +18,13 @@ export const t = {
   role: {
     manager: 'მენეჯერი',
     specialist: 'სპეციალისტი',
+    developer: 'დეველოპერი',
   } satisfies Record<Role, string>,
+  viewAs: {
+    label: 'ნახვა როგორც',
+    self: 'დეველოპერი (მე)',
+    hint: 'მხოლოდ ინტერფეისის გადახედვა',
+  },
   field: {
     name: 'დასახელება',
     customer: 'კლიენტის სახელი და გვარი',

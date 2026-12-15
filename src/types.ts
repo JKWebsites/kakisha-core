@@ -1,6 +1,6 @@
 export type Status = 'backlog' | 'todo' | 'in_progress' | 'review' | 'shipped'
 export type Currency = 'GEL' | 'USD' | 'EUR'
-export type Role = 'manager' | 'specialist'
+export type Role = 'manager' | 'specialist' | 'developer'
 
 export const STATUSES: Status[] = [
   'backlog',

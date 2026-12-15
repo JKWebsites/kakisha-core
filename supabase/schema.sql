@@ -1,7 +1,8 @@
 -- Run once in Supabase Dashboard -> SQL Editor.
--- Roles: manager (full access) and specialist (only orders assigned to them).
+-- Roles: developer and manager (full access; developer can preview other roles in the UI)
+-- and specialist (only orders assigned to them).
 
-create type public.user_role as enum ('manager', 'specialist');
+create type public.user_role as enum ('manager', 'specialist', 'developer');
 create type public.order_status as enum ('backlog', 'todo', 'in_progress', 'review', 'shipped');
 create type public.order_currency as enum ('GEL', 'USD', 'EUR');
 
@@ -42,7 +43,7 @@ create trigger on_auth_user_created after insert on auth.users
 -- security definer avoids recursive RLS when policies check the caller's role.
 create function public.is_manager() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and role = 'manager');
+  select exists (select 1 from public.profiles where id = auth.uid() and role in ('manager', 'developer'));
 $$;
 
 alter table public.profiles enable row level security;

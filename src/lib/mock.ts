@@ -2,6 +2,7 @@ import type { Employee, Order } from '@/types'
 import { addDays } from './utils'
 
 export const seedEmployees = (): Employee[] => [
+  { id: 'e0', full_name: 'დეველოპერი', email: 'dev@demo.local', role: 'developer' },
   { id: 'e1', full_name: 'გიორგი კაკრიაშვილი', email: 'manager@demo.local', role: 'manager' },
   { id: 'e2', full_name: 'ნინო მამულაშვილი', email: 'nino@demo.local', role: 'specialist' },
   { id: 'e3', full_name: 'დავით ბერიძე', email: 'davit@demo.local', role: 'specialist' },

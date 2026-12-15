@@ -11,27 +11,58 @@ import type { Employee, Role } from '@/types'
 import { seedEmployees } from './mock'
 import { isDemo, supabase } from './supabase'
 
+/** Developer-only preview of how another role sees the site. */
+export interface ViewAs {
+  role: 'manager' | 'specialist'
+  /** Specialist preview: whose orders to show. */
+  userId?: string
+}
+
 interface AuthState {
   loading: boolean
+  /** The real signed-in profile. */
   profile: Employee | null
+  /** Role the UI currently behaves as (real role, or the developer's preview role). */
   role: Role | null
   isManager: boolean
+  isDeveloper: boolean
+  /** User whose orders a specialist view shows. */
+  effectiveUserId: string | null
+  viewAs: ViewAs | null
+  setViewAs: (v: ViewAs | null) => void
   demo: boolean
   profileMissing: boolean
   signIn: (email: string, password: string) => Promise<string | null>
   signOut: () => Promise<void>
-  /** Demo mode only: switch between manager and specialist views. */
-  switchDemoRole: (role: Role) => void
 }
 
 const AuthContext = createContext<AuthState | null>(null)
+const VIEW_KEY = 'kakisha.viewAs'
+
+const loadViewAs = (): ViewAs | null => {
+  try {
+    const raw = sessionStorage.getItem(VIEW_KEY)
+    return raw ? (JSON.parse(raw) as ViewAs) : null
+  } catch {
+    return null
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const demoSeed = seedEmployees()
-  const [demoRole, setDemoRole] = useState<Role>('manager')
   const [loading, setLoading] = useState(!isDemo)
   const [profile, setProfile] = useState<Employee | null>(null)
   const [profileMissing, setProfileMissing] = useState(false)
+  const [viewAs, setViewAsState] = useState<ViewAs | null>(loadViewAs)
+
+  const setViewAs = useCallback((v: ViewAs | null) => {
+    setViewAsState(v)
+    try {
+      if (v) sessionStorage.setItem(VIEW_KEY, JSON.stringify(v))
+      else sessionStorage.removeItem(VIEW_KEY)
+    } catch {
+      /* storage unavailable */
+    }
+  }, [])
 
   const loadProfile = useCallback(async (userId: string | null) => {
     if (!supabase || !userId) {
@@ -62,14 +93,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadProfile])
 
   const value = useMemo<AuthState>(() => {
-    const active = isDemo
-      ? (demoSeed.find((e) => e.role === demoRole) ?? demoSeed[0])
+    const real = isDemo
+      ? (seedEmployees().find((e) => e.role === 'developer') ?? null)
       : profile
+    const isDeveloper = real?.role === 'developer'
+    const preview = isDeveloper ? viewAs : null
+    const role: Role | null = real ? (preview?.role ?? real.role) : null
     return {
       loading,
-      profile: active,
-      role: active?.role ?? null,
-      isManager: active?.role === 'manager',
+      profile: real,
+      role,
+      isManager: role === 'manager' || role === 'developer',
+      isDeveloper,
+      effectiveUserId:
+        preview?.role === 'specialist' ? (preview.userId ?? null) : (real?.id ?? null),
+      viewAs: preview,
+      setViewAs,
       demo: isDemo,
       profileMissing,
       signIn: async (email, password) => {
@@ -80,11 +119,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         await supabase?.auth.signOut()
         setProfile(null)
+        setViewAs(null)
       },
-      switchDemoRole: setDemoRole,
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, profile, profileMissing, demoRole])
+  }, [loading, profile, profileMissing, viewAs, setViewAs])
 
   return <AuthContext value={value}>{children}</AuthContext>
 }

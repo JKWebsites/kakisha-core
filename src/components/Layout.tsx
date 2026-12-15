@@ -3,10 +3,10 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '@/lib/auth'
 import { t } from '@/lib/strings'
 import { cn } from '@/lib/utils'
-import type { Role } from '@/types'
+import { ViewAsSwitcher } from './ViewAsSwitcher'
 
 export function Layout() {
-  const { profile, isManager, demo, signOut, switchDemoRole, role } = useAuth()
+  const { profile, isManager, demo, signOut, role, viewAs } = useAuth()
 
   const items = [
     { to: '/', label: t.nav.home, icon: Home },
@@ -43,16 +43,7 @@ export function Layout() {
             <div className="truncate font-medium">{profile?.full_name}</div>
             <div className="text-xs text-slate-500">{role && t.role[role]}</div>
           </div>
-          {demo && (
-            <select
-              className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
-              value={role ?? 'manager'}
-              onChange={(e) => switchDemoRole(e.target.value as Role)}
-            >
-              <option value="manager">{t.role.manager}</option>
-              <option value="specialist">{t.role.specialist}</option>
-            </select>
-          )}
+          <ViewAsSwitcher />
           {!demo && (
             <button
               onClick={() => void signOut()}
@@ -68,21 +59,18 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
           <span className="font-bold text-indigo-700">{t.appName}</span>
-          {demo ? (
-            <select
-              className="rounded-lg border border-slate-300 px-2 py-1 text-xs"
-              value={role ?? 'manager'}
-              onChange={(e) => switchDemoRole(e.target.value as Role)}
-            >
-              <option value="manager">{t.role.manager}</option>
-              <option value="specialist">{t.role.specialist}</option>
-            </select>
-          ) : (
+          {!demo && (
             <button onClick={() => void signOut()} aria-label={t.action.logout} className="text-slate-500">
               <LogOut size={18} />
             </button>
           )}
         </header>
+        <ViewAsSwitcher className="border-b border-slate-200 bg-white px-4 py-2 md:hidden" />
+        {viewAs && (
+          <div className="bg-indigo-50 px-4 py-1.5 text-xs text-indigo-700">
+            {t.viewAs.label}: {role && t.role[role]}
+          </div>
+        )}
         {demo && (
           <div className="bg-amber-50 px-4 py-2 text-xs text-amber-800">{t.msg.demoMode}</div>
         )}
