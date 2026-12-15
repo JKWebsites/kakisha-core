@@ -22,8 +22,12 @@ import { useVisibleOrders } from '@/lib/useVisibleOrders'
 import { cn, statusStyle } from '@/lib/utils'
 import { STATUSES, type Order, type Status } from '@/types'
 
-/** Touch press-and-hold needed to pick a card up on phones. */
-const HOLD_MS = 1000
+/**
+ * Touch press-and-hold needed to pick a card up on phones. 500 ms matches the native
+ * long-press feel (iOS ~500 ms, Android ~400 ms): fast enough not to feel stuck, slow
+ * enough that a tap or the start of a scroll is never mistaken for a drag.
+ */
+const HOLD_MS = 500
 
 function StatusPill({ status }: { status: Status }) {
   return (
@@ -132,12 +136,12 @@ export default function Kanban() {
   const [editing, setEditing] = useState<Order | null>(null)
   const [collapsed, setCollapsed] = useState<Set<Status>>(new Set(['shipped']))
 
-  // Mouse drags at once. Touch needs a press-and-hold (1 s on phones, shorter on
+  // Mouse drags at once. Touch needs a press-and-hold (0.5 s on phones, shorter on
   // wider screens), so a quick tap opens the order and a swipe still scrolls.
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, {
-      activationConstraint: { delay: wide ? 250 : HOLD_MS, tolerance: 8 },
+      activationConstraint: { delay: wide ? 250 : HOLD_MS, tolerance: 10 },
     }),
   )
 
