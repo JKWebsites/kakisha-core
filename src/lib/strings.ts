@@ -55,6 +55,7 @@ export const t = {
     unassigned: 'არავინ',
     noOrders: 'შეკვეთები არ მოიძებნა',
     emptyColumn: 'ცარიელია',
+    dragHandle: 'გადაადგილება',
     loading: 'იტვირთება...',
     overdue: 'ვადაგადაცილებული',
     dueToday: 'ვადა დღეს',

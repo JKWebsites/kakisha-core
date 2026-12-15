@@ -2,6 +2,7 @@ import {
   DndContext,
   DragOverlay,
   MouseSensor,
+  PointerSensor,
   TouchSensor,
   useDraggable,
   useDroppable,
@@ -10,7 +11,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, GripVertical } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { OrderCard } from '@/components/OrderCard'
 import { OrderDialog } from '@/components/OrderDialog'
@@ -101,16 +102,45 @@ function Section({
   )
 }
 
-function DraggableCard({ order, children }: { order: Order; children: ReactNode }) {
+/**
+ * wide: the whole card is the drag surface (mouse; press-and-hold on touch).
+ * narrow (phones): only the grip handle drags. It has touch-action: none, so the
+ * drag starts at once and the rest of the card still scrolls the page normally.
+ */
+function DraggableCard({
+  order,
+  handle,
+  children,
+}: {
+  order: Order
+  handle: boolean
+  children: ReactNode
+}) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: order.id })
+  if (!handle) {
+    return (
+      <div
+        ref={setNodeRef}
+        {...listeners}
+        {...attributes}
+        className={cn('touch-manipulation select-none', isDragging && 'opacity-30')}
+      >
+        {children}
+      </div>
+    )
+  }
   return (
-    <div
-      ref={setNodeRef}
-      {...listeners}
-      {...attributes}
-      className={cn('touch-manipulation select-none', isDragging && 'opacity-30')}
-    >
+    <div ref={setNodeRef} className={cn('relative', isDragging && 'opacity-30')}>
       {children}
+      <button
+        type="button"
+        aria-label={t.msg.dragHandle}
+        {...listeners}
+        {...attributes}
+        className="absolute top-2 right-2 flex h-11 w-11 touch-none items-center justify-center rounded-lg text-slate-400 active:bg-slate-100 active:text-slate-600"
+      >
+        <GripVertical size={22} />
+      </button>
     </div>
   )
 }
@@ -124,10 +154,14 @@ export default function Kanban() {
   const [editing, setEditing] = useState<Order | null>(null)
   const [collapsed, setCollapsed] = useState<Set<Status>>(new Set(['shipped']))
 
-  // Touch: press and hold to pick a card up, so normal swipes still scroll the page.
-  const sensors = useSensors(
+  // Wide: whole card drags (touch = press and hold so swipes still scroll).
+  const wideSensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
+  )
+  // Phones: the grip handle drags immediately (mouse and touch via pointer events).
+  const narrowSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
   )
 
   const onStart = (e: DragStartEvent) =>
@@ -155,6 +189,7 @@ export default function Kanban() {
       assigneeName={nameOf(o.assigned_to)}
       showPrice={isManager}
       showStatus={false}
+      className={wide ? undefined : 'pr-14'}
       onClick={() => setEditing(o)}
     />
   )
@@ -165,7 +200,7 @@ export default function Kanban() {
       {isLoading && <p className="text-slate-500">{t.msg.loading}</p>}
 
       <DndContext
-        sensors={sensors}
+        sensors={wide ? wideSensors : narrowSensors}
         onDragStart={onStart}
         onDragEnd={onEnd}
         onDragCancel={() => setActive(null)}
@@ -177,7 +212,7 @@ export default function Kanban() {
               return (
                 <Column key={s} status={s} count={items.length}>
                   {items.map((o) => (
-                    <DraggableCard key={o.id} order={o}>
+                    <DraggableCard key={o.id} order={o} handle={!wide}>
                       {card(o)}
                     </DraggableCard>
                   ))}
@@ -198,7 +233,7 @@ export default function Kanban() {
                   onToggle={() => toggle(s)}
                 >
                   {items.map((o) => (
-                    <DraggableCard key={o.id} order={o}>
+                    <DraggableCard key={o.id} order={o} handle={!wide}>
                       {card(o)}
                     </DraggableCard>
                   ))}
