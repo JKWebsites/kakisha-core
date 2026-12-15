@@ -67,7 +67,7 @@ export function Layout() {
         </header>
         <ViewAsSwitcher className="border-b border-slate-200 bg-white px-4 py-2 md:hidden" />
         {viewAs && (
-          <div className="bg-indigo-50 px-4 py-1.5 text-xs text-indigo-700">
+          <div className="hidden bg-indigo-50 px-4 py-1.5 text-xs text-indigo-700 md:block">
             {t.viewAs.label}: {role && t.role[role]}
           </div>
         )}

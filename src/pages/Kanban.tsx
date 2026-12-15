@@ -10,12 +10,15 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { OrderCard } from '@/components/OrderCard'
 import { OrderDialog } from '@/components/OrderDialog'
+import { Select } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { useSetStatus } from '@/lib/hooks'
 import { t } from '@/lib/strings'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn, statusStyle } from '@/lib/utils'
 import { useVisibleOrders } from '@/lib/useVisibleOrders'
 import { STATUSES, type Order, type Status } from '@/types'
@@ -61,12 +64,82 @@ function DraggableCard({
   )
 }
 
+/** Phone layout: stacked, collapsible columns; status changes via a dropdown (no dragging). */
+function MobileBoard({
+  orders,
+  card,
+  onMove,
+}: {
+  orders: Order[]
+  card: (o: Order) => React.ReactNode
+  onMove: (id: string, status: Status) => void
+}) {
+  const [collapsed, setCollapsed] = useState<Set<Status>>(new Set(['shipped']))
+  const toggle = (s: Status) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(s)) next.add(s)
+      return next
+    })
+
+  return (
+    <div className="space-y-3">
+      {STATUSES.map((s) => {
+        const items = orders.filter((o) => o.status === s)
+        const open = !collapsed.has(s)
+        return (
+          <section key={s} className="rounded-xl bg-slate-100">
+            <button
+              onClick={() => toggle(s)}
+              aria-expanded={open}
+              className="flex w-full items-center justify-between p-3"
+            >
+              <span className="flex items-center gap-2">
+                <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset', statusStyle[s])}>
+                  {t.status[s]}
+                </span>
+                <span className="text-sm text-slate-500">{items.length}</span>
+              </span>
+              <ChevronDown size={18} className={cn('text-slate-500 transition', open && 'rotate-180')} />
+            </button>
+            {open && (
+              <div className="space-y-3 px-3 pb-3">
+                {items.length === 0 && (
+                  <p className="py-2 text-center text-sm text-slate-400">{t.msg.emptyColumn}</p>
+                )}
+                {items.map((o) => (
+                  <div key={o.id} className="space-y-1.5">
+                    {card(o)}
+                    <Select
+                      aria-label={t.msg.changeStatus}
+                      className="h-9 text-xs"
+                      value={o.status}
+                      onChange={(e) => onMove(o.id, e.target.value as Status)}
+                    >
+                      {STATUSES.map((opt) => (
+                        <option key={opt} value={opt}>
+                          {t.msg.changeStatus}: {t.status[opt]}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function Kanban() {
   const { isManager } = useAuth()
   const { orders, nameOf, isLoading } = useVisibleOrders()
   const setStatus = useSetStatus()
   const [active, setActive] = useState<Order | null>(null)
   const [editing, setEditing] = useState<Order | null>(null)
+  const wide = useMediaQuery('(min-width: 768px)')
 
   // Press-and-hold on touch so vertical/horizontal scrolling still works.
   const sensors = useSensors(
@@ -100,13 +173,21 @@ export default function Kanban() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold">{t.nav.kanban}</h1>
       {isLoading && <p className="text-slate-500">{t.msg.loading}</p>}
+      {!wide && (
+        <MobileBoard
+          orders={orders}
+          card={card}
+          onMove={(id, status) => setStatus.mutate({ id, status })}
+        />
+      )}
+      {wide && (
       <DndContext
         sensors={sensors}
         onDragStart={onStart}
         onDragEnd={onEnd}
         onDragCancel={() => setActive(null)}
       >
-        <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0">
+        <div className="flex gap-4 overflow-x-auto pb-4">
           {STATUSES.map((s) => {
             const items = orders.filter((o) => o.status === s)
             return (
@@ -126,6 +207,7 @@ export default function Kanban() {
           )}
         </DragOverlay>
       </DndContext>
+      )}
 
       {editing && (
         <OrderDialog key={editing.id} order={editing} onClose={() => setEditing(null)} />

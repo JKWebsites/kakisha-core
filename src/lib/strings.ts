@@ -54,6 +54,8 @@ export const t = {
     all: 'ყველა',
     unassigned: 'არავინ',
     noOrders: 'შეკვეთები არ მოიძებნა',
+    emptyColumn: 'ცარიელია',
+    changeStatus: 'სტატუსის შეცვლა',
     loading: 'იტვირთება...',
     overdue: 'ვადაგადაცილებული',
     dueToday: 'ვადა დღეს',
@@ -79,6 +81,7 @@ export const t = {
     byStatus: 'შეკვეთები სტატუსის მიხედვით',
     byEmployee: 'დატვირთვა თანამშრომლების მიხედვით',
     total: 'ჯამური ღირებულება',
+    average: 'საშუალო ღირებულება',
     orders: 'შეკვეთები',
   },
 }

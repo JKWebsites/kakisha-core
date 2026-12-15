@@ -22,12 +22,12 @@ export function ViewAsSwitcher({ className }: { className?: string }) {
 
   return (
     <div className={className} title={t.viewAs.hint}>
-      <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+      <div className="mb-1 hidden items-center gap-1.5 text-xs font-medium text-slate-500 md:flex">
         <Eye size={14} />
         {t.viewAs.label}
       </div>
-      <div className="space-y-1.5">
-        <Select className="h-9 text-xs" value={mode} onChange={(e) => onMode(e.target.value)}>
+      <div className="flex gap-2 md:block md:space-y-1.5 [&>*]:flex-1">
+        <Select className="h-9 text-xs" aria-label={t.viewAs.label} value={mode} onChange={(e) => onMode(e.target.value)}>
           <option value="self">{t.viewAs.self}</option>
           <option value="manager">{t.role.manager}</option>
           <option value="specialist">{t.role.specialist}</option>

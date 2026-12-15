@@ -5,11 +5,12 @@ import { t } from './strings'
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs))
 
-export const formatMoney = (value: number, currency: Currency) =>
+export const formatMoney = (value: number, currency: Currency, digits = 2) =>
   new Intl.NumberFormat('ka-GE', {
     style: 'currency',
     currency,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: digits === 0 ? 0 : undefined,
+    maximumFractionDigits: digits,
   }).format(value)
 
 export const formatDate = (iso: string | null) =>
