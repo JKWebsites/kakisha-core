@@ -1,12 +1,19 @@
 import { BarChart3, Home, KanbanSquare, LogOut, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect } from 'react'
 import { useAuth } from '@/lib/auth'
+import { isProduction } from '@/lib/env'
 import { t } from '@/lib/strings'
 import { cn } from '@/lib/utils'
 import { ViewAsSwitcher } from './ViewAsSwitcher'
 
 export function Layout() {
   const { profile, isManager, demo, signOut, role, viewAs } = useAuth()
+
+  // Tab title marks non-production builds so they are never mistaken for the real site.
+  useEffect(() => {
+    if (!isProduction) document.title = `[DEV] ${t.appName}`
+  }, [])
 
   const items = [
     { to: '/', label: t.nav.home, icon: Home },
@@ -69,6 +76,11 @@ export function Layout() {
         {viewAs && (
           <div className="hidden bg-indigo-50 px-4 py-1.5 text-xs text-indigo-700 md:block">
             {t.viewAs.label}: {role && t.role[role]}
+          </div>
+        )}
+        {!isProduction && !demo && (
+          <div className="bg-fuchsia-100 px-4 py-1.5 text-center text-xs font-semibold text-fuchsia-800">
+            {t.devEnv}
           </div>
         )}
         {demo && (
