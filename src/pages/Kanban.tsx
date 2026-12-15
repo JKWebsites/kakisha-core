@@ -11,7 +11,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core'
 import { ChevronDown } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from 'react'
 import { OrderCard } from '@/components/OrderCard'
 import { OrderDialog } from '@/components/OrderDialog'
 import { useAuth } from '@/lib/auth'
@@ -108,17 +108,58 @@ function Section({
   )
 }
 
-/** The whole card is the drag surface (mouse: drag; touch: press and hold). */
-function DraggableCard({ order, children }: { order: Order; children: ReactNode }) {
+/**
+ * The whole card is the drag surface (mouse: drag; touch: press and hold).
+ * While a finger is down and the hold is still running, the card plays a press-in
+ * animation so the user can see the hold is registering. Letting go or swiping
+ * (scroll) cancels it.
+ */
+function DraggableCard({
+  order,
+  holdMs,
+  children,
+}: {
+  order: Order
+  holdMs: number
+  children: ReactNode
+}) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: order.id })
+  const [pressing, setPressing] = useState(false)
+  const origin = useRef<{ x: number; y: number } | null>(null)
+
+  const { onTouchStart: dndTouchStart, ...otherListeners } = (listeners ?? {}) as Record<
+    string,
+    ((e: TouchEvent<HTMLDivElement>) => void) | undefined
+  >
+
+  const stop = () => {
+    origin.current = null
+    setPressing(false)
+  }
+
   return (
     <div
       ref={setNodeRef}
-      {...listeners}
+      {...otherListeners}
       {...attributes}
+      onTouchStart={(e) => {
+        dndTouchStart?.(e)
+        const t = e.touches[0]
+        origin.current = { x: t.clientX, y: t.clientY }
+        setPressing(true)
+      }}
+      onTouchMove={(e) => {
+        const o = origin.current
+        const t = e.touches[0]
+        if (o && Math.hypot(t.clientX - o.x, t.clientY - o.y) > 10) stop()
+      }}
+      onTouchEnd={stop}
+      onTouchCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
+      style={{ '--hold-ms': `${holdMs}ms` } as CSSProperties}
       className={cn(
-        'touch-manipulation select-none [-webkit-touch-callout:none]',
+        'touch-manipulation rounded-xl select-none [-webkit-touch-callout:none]',
+        pressing && !isDragging && 'animate-hold',
         isDragging && 'opacity-30',
       )}
     >
@@ -136,12 +177,14 @@ export default function Kanban() {
   const [editing, setEditing] = useState<Order | null>(null)
   const [collapsed, setCollapsed] = useState<Set<Status>>(new Set(['shipped']))
 
+  const holdMs = wide ? 250 : HOLD_MS
+
   // Mouse drags at once. Touch needs a press-and-hold (0.5 s on phones, shorter on
   // wider screens), so a quick tap opens the order and a swipe still scrolls.
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, {
-      activationConstraint: { delay: wide ? 250 : HOLD_MS, tolerance: 10 },
+      activationConstraint: { delay: holdMs, tolerance: 10 },
     }),
   )
 
@@ -198,7 +241,7 @@ export default function Kanban() {
               return (
                 <Column key={s} status={s} count={items.length}>
                   {items.map((o) => (
-                    <DraggableCard key={o.id} order={o}>
+                    <DraggableCard key={o.id} order={o} holdMs={holdMs}>
                       {card(o)}
                     </DraggableCard>
                   ))}
@@ -219,7 +262,7 @@ export default function Kanban() {
                   onToggle={() => toggle(s)}
                 >
                   {items.map((o) => (
-                    <DraggableCard key={o.id} order={o}>
+                    <DraggableCard key={o.id} order={o} holdMs={holdMs}>
                       {card(o)}
                     </DraggableCard>
                   ))}
