@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Button, Card, Field, Input, Modal, Select } from '@/components/ui'
+import { Button, Card, Field, Input, Modal, ModalFooter, Select } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { useEmployees, useSaveEmployee } from '@/lib/hooks'
 import { t } from '@/lib/strings'
@@ -80,14 +80,14 @@ function EmployeeDialog({
           )}
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalFooter className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>
             {t.action.cancel}
           </Button>
           <Button type="submit" disabled={save.isPending}>
             {t.action.save}
           </Button>
-        </div>
+        </ModalFooter>
       </form>
     </Modal>
   )
@@ -131,7 +131,7 @@ export default function Employees() {
                 <div className="truncate font-semibold">{e.full_name}</div>
                 <div className="truncate text-xs text-slate-500">{e.email}</div>
               </div>
-              <div className="text-xs text-slate-500">{t.role[e.role]}</div>
+              <div className="shrink-0 text-xs text-slate-500">{t.role[e.role]}</div>
             </div>
           </Card>
         ))}

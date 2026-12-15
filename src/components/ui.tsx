@@ -24,7 +24,8 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
+        // min-h (not h): the button grows instead of overflowing when text is enlarged.
+        'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant],
         className,
       )}
@@ -37,10 +38,10 @@ const fieldBase =
   'w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 disabled:bg-slate-100 disabled:text-slate-500'
 
 export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) => (
-  <input className={cn(fieldBase, 'h-10', className)} {...p} />
+  <input className={cn(fieldBase, 'min-h-10', className)} {...p} />
 )
 export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => (
-  <select className={cn(fieldBase, 'h-10', className)} {...p} />
+  <select className={cn(fieldBase, 'min-h-10', className)} {...p} />
 )
 export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => (
   <textarea className={cn(fieldBase, 'min-h-20 py-2', className)} {...p} />
@@ -86,6 +87,24 @@ export function Modal({
   )
 }
 
+/**
+ * Action bar that stays pinned to the bottom of a Modal while its content scrolls,
+ * so Save / Cancel are never hidden on short or zoomed-in screens.
+ * On tall screens it simply sits at the end of the content.
+ */
+export function ModalFooter({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn(
+        'sticky -bottom-5 z-10 -mx-5 -mb-5 bg-white px-5 pt-2 pb-5',
+        '[@media(max-height:760px)]:border-t [@media(max-height:760px)]:border-slate-200 [@media(max-height:760px)]:pt-3',
+        className,
+      )}
+      {...p}
+    />
+  )
+}
+
 /** Our own confirm popup (replaces the browser's window.confirm). Esc or a backdrop click cancels. */
 export function ConfirmDialog({
   title,
@@ -125,7 +144,7 @@ export function ConfirmDialog({
         <p id="confirm-message" className="mt-2 text-sm break-words text-slate-600">
           {message}
         </p>
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           {/* Cancel is focused first so Enter can never delete by accident. */}
           <Button type="button" variant="secondary" autoFocus onClick={onCancel}>
             {cancelLabel}

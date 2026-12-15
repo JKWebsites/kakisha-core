@@ -56,19 +56,20 @@ export function OrderCard({
         <p className="line-clamp-2 text-sm break-words text-slate-600">{order.description}</p>
       )}
 
-      <div className="flex items-end justify-between gap-2 border-t border-slate-100 pt-3">
+      {/* Wraps: in a narrow card the price drops under the details instead of squeezing them. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1 border-t border-slate-100 pt-3">
         <div className="min-w-0 space-y-1 text-sm">
-          <div className={cn('flex items-center gap-1.5', dl.tone)}>
-            <CalendarDays size={14} />
-            {dl.label}
+          <div className={cn('flex items-start gap-1.5', dl.tone)}>
+            <CalendarDays size={14} className="mt-[3px] shrink-0" />
+            <span className="min-w-0">{dl.label}</span>
           </div>
-          <div className="flex items-center gap-1.5 text-slate-500">
-            <User size={14} />
-            {assigneeName ?? t.msg.unassigned}
+          <div className="flex items-start gap-1.5 text-slate-500">
+            <User size={14} className="mt-[3px] shrink-0" />
+            <span className="min-w-0 break-words">{assigneeName ?? t.msg.unassigned}</span>
           </div>
         </div>
         {showPrice && (
-          <div className="shrink-0 text-right text-lg font-bold text-slate-900">
+          <div className="ml-auto shrink-0 text-right text-lg font-bold text-slate-900">
             {formatMoney(order.price, order.currency)}
           </div>
         )}

@@ -12,7 +12,7 @@ import {
   type Status,
 } from '@/types'
 import { StatusBadge } from './OrderCard'
-import { Button, ConfirmDialog, Field, Input, Modal, Select, Textarea } from './ui'
+import { Button, ConfirmDialog, Field, Input, Modal, ModalFooter, Select, Textarea } from './ui'
 
 const empty: OrderInput = {
   name: '',
@@ -186,7 +186,7 @@ export function OrderDialog({
           <Row label={t.field.notes}>{order.notes}</Row>
         </dl>
 
-        <div className="flex justify-end gap-2 pt-5">
+        <ModalFooter className="mt-3 flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>
             {t.action.cancel}
           </Button>
@@ -195,7 +195,7 @@ export function OrderDialog({
               {t.action.edit}
             </Button>
           )}
-        </div>
+        </ModalFooter>
       </Modal>
     )
   }
@@ -289,7 +289,7 @@ export function OrderDialog({
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
-        <div className="flex items-center justify-between gap-2 pt-2">
+        <ModalFooter className="flex flex-wrap items-center justify-between gap-2">
           <div>
             {order && isManager && (
               <Button type="button" variant="danger" onClick={() => setConfirmingDelete(true)}>
@@ -305,7 +305,7 @@ export function OrderDialog({
               {t.action.save}
             </Button>
           </div>
-        </div>
+        </ModalFooter>
       </form>
 
       {confirmingDelete && order && (

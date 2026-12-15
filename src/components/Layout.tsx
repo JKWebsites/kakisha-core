@@ -26,7 +26,7 @@ export function Layout() {
   const link = (mobile: boolean) => ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex items-center gap-3 rounded-lg text-sm font-medium transition',
-      mobile ? 'flex-auto flex-col gap-0.5 px-0.5 py-2 text-[10px] min-[380px]:text-[11px]' : 'px-3 py-2.5',
+      mobile ? 'min-w-0 flex-auto flex-col gap-0.5 px-0.5 py-2 text-[10px] min-[380px]:text-[11px]' : 'px-3 py-2.5',
       isActive
         ? mobile
           ? 'text-indigo-600'
@@ -36,7 +36,9 @@ export function Layout() {
 
   return (
     <div className="min-h-dvh md:flex">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-4 md:flex">
+      {/* On short / zoomed-in screens the sidebar pins to the viewport and scrolls by itself, so the
+          user block and logout stay reachable. Taller screens keep the original layout. */}
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-4 md:flex [@media(max-height:760px)]:sticky [@media(max-height:760px)]:top-0 [@media(max-height:760px)]:h-dvh [@media(max-height:760px)]:self-start [@media(max-height:760px)]:overflow-y-auto">
         <div className="mb-6 px-3">
           <Logo height={46} />
         </div>
@@ -98,7 +100,7 @@ export function Layout() {
         {items.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} className={link(true)}>
             <Icon size={20} />
-            <span className="whitespace-nowrap">{label}</span>
+            <span className="max-w-full truncate">{label}</span>
           </NavLink>
         ))}
       </nav>
