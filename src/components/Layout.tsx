@@ -10,9 +10,9 @@ export function Layout() {
 
   const items = [
     { to: '/', label: t.nav.home, icon: Home },
-    ...(isManager ? [{ to: '/analytics', label: t.nav.analytics, icon: BarChart3 }] : []),
+    { to: '/analytics', label: t.nav.analytics, icon: BarChart3 },
     { to: '/kanban', label: t.nav.kanban, icon: KanbanSquare },
-    { to: '/employees', label: t.nav.employees, icon: Users },
+    ...(isManager ? [{ to: '/employees', label: t.nav.employees, icon: Users }] : []),
   ]
 
   const link = (mobile: boolean) => ({ isActive }: { isActive: boolean }) =>

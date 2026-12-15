@@ -8,6 +8,19 @@ export const useOrders = () =>
 export const useEmployees = () =>
   useQuery({ queryKey: ['employees'], queryFn: repo.listEmployees })
 
+/** Key starts with 'orders' so every order change refreshes the report too. */
+export const useSpecialistReport = (
+  start: Date,
+  end: Date,
+  userId: string | null,
+  local: boolean,
+) =>
+  useQuery({
+    queryKey: ['orders', 'specialist-report', start.toISOString(), end.toISOString(), userId, local],
+    queryFn: () => repo.specialistReport(start, end, userId as string, local),
+    enabled: !!userId,
+  })
+
 export const useSaveOrder = () => {
   const qc = useQueryClient()
   return useMutation({

@@ -1,12 +1,11 @@
-import { useMemo, useState } from 'react'
-import { Card, Field, Input, Select } from '@/components/ui'
+import { useMemo } from 'react'
+import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
+import { Card } from '@/components/ui'
 import { useEmployees, useOrders } from '@/lib/hooks'
 import { t } from '@/lib/strings'
-import { formatMoney, orderCosts, periodStart, toIsoDate, type Period } from '@/lib/utils'
+import { usePeriod } from '@/lib/usePeriod'
+import { formatMoney, orderCosts } from '@/lib/utils'
 import { CURRENCIES, STATUSES } from '@/types'
-
-type Choice = Period | 'custom'
-const PERIODS: Choice[] = ['today', 'week', 'month', 'year', 'five_years', 'custom']
 
 const STATUS_BAR: Record<string, string> = {
   backlog: 'bg-slate-400',
@@ -46,24 +45,17 @@ function BarList({
 export default function Analytics() {
   const { data: allOrders = [] } = useOrders()
   const { data: employees = [] } = useEmployees()
-  const [period, setPeriod] = useState<Choice>('month')
-  // Custom range (inclusive), defaults to the current month so far.
-  const [from, setFrom] = useState(() => toIsoDate(periodStart('month')))
-  const [to, setTo] = useState(() => toIsoDate(new Date()))
+  const state = usePeriod()
 
   // Orders taken (created) within the selected period.
   const orders = useMemo(() => {
-    if (period === 'custom') {
-      const start = new Date(from + 'T00:00:00').getTime()
-      const end = new Date(to + 'T23:59:59.999').getTime()
-      return allOrders.filter((o) => {
-        const ts = new Date(o.created_at).getTime()
-        return ts >= start && ts <= end
-      })
-    }
-    const start = periodStart(period).getTime()
-    return allOrders.filter((o) => new Date(o.created_at).getTime() >= start)
-  }, [allOrders, period, from, to])
+    const start = state.range.start.getTime()
+    const end = state.range.end.getTime()
+    return allOrders.filter((o) => {
+      const ts = new Date(o.created_at).getTime()
+      return ts >= start && ts <= end
+    })
+  }, [allOrders, state.range])
 
   // Per currency: turnover = sum of prices, profit = turnover minus all order expenses
   // (consumables + percent-based salary of the assignee).
@@ -95,40 +87,10 @@ export default function Analytics() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold">{t.nav.analytics}</h1>
-        <Select
-          className="w-56 max-w-full"
-          aria-label={t.analytics.period}
-          value={period}
-          onChange={(e) => setPeriod(e.target.value as Choice)}
-        >
-          {PERIODS.map((p) => (
-            <option key={p} value={p}>
-              {t.period[p]}
-            </option>
-          ))}
-        </Select>
+        <PeriodSelect state={state} />
       </div>
 
-      {period === 'custom' && (
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t.analytics.from}>
-            <Input
-              type="date"
-              value={from}
-              max={to || undefined}
-              onChange={(e) => e.target.value && setFrom(e.target.value)}
-            />
-          </Field>
-          <Field label={t.analytics.to}>
-            <Input
-              type="date"
-              value={to}
-              min={from || undefined}
-              onChange={(e) => e.target.value && setTo(e.target.value)}
-            />
-          </Field>
-        </div>
-      )}
+      <CustomRange state={state} />
 
       <div className="grid grid-cols-2 gap-3">
         <Card className="col-span-2 sm:col-span-1">

@@ -1,4 +1,12 @@
-import type { Employee, Order, OrderInput, Role, SalaryType } from '@/types'
+import type {
+  Employee,
+  Order,
+  OrderInput,
+  Role,
+  SalaryType,
+  SpecialistReport,
+} from '@/types'
+import { buildSpecialistReport } from './report'
 import { seedEmployees, seedOrders } from './mock'
 import { supabase } from './supabase'
 
@@ -116,6 +124,41 @@ export const repo = {
       salary_type: byId.get(p.id)?.type ?? 'fixed',
       salary_value: Number(byId.get(p.id)?.value ?? 0),
     }))
+  },
+
+  /**
+   * Specialist analytics. A real specialist goes through the database function, which
+   * returns only order counts for the rest of the team. Demo mode and the developer's
+   * preview (who can read everything anyway) are computed locally.
+   */
+  async specialistReport(
+    start: Date,
+    end: Date,
+    userId: string,
+    local: boolean,
+  ): Promise<SpecialistReport> {
+    if (!supabase || local) {
+      const [orders, employees] = await Promise.all([this.listOrders(), this.listEmployees()])
+      return buildSpecialistReport(orders, employees, userId, start, end)
+    }
+    const { data, error } = await supabase.rpc('specialist_report', {
+      p_from: start.toISOString(),
+      p_to: end.toISOString(),
+    })
+    fail(error)
+    const r = data as SpecialistReport
+    const money = (rows: SpecialistReport['earned']) =>
+      rows.map((x) => ({ currency: x.currency, amount: Number(x.amount) }))
+    return {
+      team: r.team.map((m) => ({ ...m, total: Number(m.total), done: Number(m.done) })),
+      earned: money(r.earned),
+      pending: money(r.pending),
+      active: Number(r.active),
+      overdue: Number(r.overdue),
+      agreement: r.agreement
+        ? { type: r.agreement.type, value: Number(r.agreement.value) }
+        : null,
+    }
   },
 
   async saveEmployee(

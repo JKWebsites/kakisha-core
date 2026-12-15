@@ -32,6 +32,18 @@ export type OrderInput = Omit<Order, 'id' | 'created_at'>
 
 export type SalaryType = 'fixed' | 'percent'
 
+/** Specialist's own analytics. The team part carries order counts only (no money). */
+export interface SpecialistReport {
+  team: { id: string; name: string; total: number; done: number }[]
+  /** Percent pay on shipped orders in the period, per currency. */
+  earned: { currency: Currency; amount: number }[]
+  /** Percent pay still to come from unfinished orders, per currency. */
+  pending: { currency: Currency; amount: number }[]
+  active: number
+  overdue: number
+  agreement: { type: SalaryType; value: number } | null
+}
+
 export interface Employee {
   id: string
   full_name: string

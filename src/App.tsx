@@ -4,6 +4,7 @@ import { Layout } from '@/components/Layout'
 import { AuthProvider, useAuth } from '@/lib/auth'
 import { t } from '@/lib/strings'
 import Analytics from '@/pages/Analytics'
+import SpecialistAnalytics from '@/pages/SpecialistAnalytics'
 import Employees from '@/pages/Employees'
 import Home from '@/pages/Home'
 import Kanban from '@/pages/Kanban'
@@ -24,10 +25,13 @@ function Gate() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="kanban" element={<Kanban />} />
-        <Route path="employees" element={<Employees />} />
+        <Route
+          path="employees"
+          element={isManager ? <Employees /> : <Navigate to="/" replace />}
+        />
         <Route
           path="analytics"
-          element={isManager ? <Analytics /> : <Navigate to="/" replace />}
+          element={isManager ? <Analytics /> : <SpecialistAnalytics />}
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
