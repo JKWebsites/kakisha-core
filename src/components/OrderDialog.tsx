@@ -5,7 +5,7 @@ import { t } from '@/lib/strings'
 import { cn, deadlineInfo, formatDate, formatMoney } from '@/lib/utils'
 import { CURRENCIES, STATUSES, type Currency, type Order, type OrderInput, type Status } from '@/types'
 import { StatusBadge } from './OrderCard'
-import { Button, Field, Input, Modal, Select, Textarea } from './ui'
+import { Button, ConfirmDialog, Field, Input, Modal, Select, Textarea } from './ui'
 
 const empty: OrderInput = {
   name: '',
@@ -47,6 +47,7 @@ export function OrderDialog({
   const [editing, setEditing] = useState(!order)
   const [form, setForm] = useState<OrderInput>(order ? { ...order } : empty)
   const [error, setError] = useState('')
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   const set = <K extends keyof OrderInput>(key: K, value: OrderInput[K]) =>
     setForm((f) => ({ ...f, [key]: value }))
@@ -73,8 +74,14 @@ export function OrderDialog({
   }
 
   const remove = () => {
-    if (!order || !window.confirm(t.msg.confirmDelete)) return
-    del.mutate(order.id, { onSuccess: onClose, onError: (err) => setError(err.message) })
+    if (!order) return
+    del.mutate(order.id, {
+      onSuccess: onClose,
+      onError: (err) => {
+        setConfirmingDelete(false)
+        setError(err.message)
+      },
+    })
   }
 
   /** Back from the edit form: discard changes and return to the read-only view. */
@@ -237,7 +244,7 @@ export function OrderDialog({
         <div className="flex items-center justify-between gap-2 pt-2">
           <div>
             {order && isManager && (
-              <Button type="button" variant="danger" onClick={remove} disabled={del.isPending}>
+              <Button type="button" variant="danger" onClick={() => setConfirmingDelete(true)}>
                 {t.action.delete}
               </Button>
             )}
@@ -252,6 +259,19 @@ export function OrderDialog({
           </div>
         </div>
       </form>
+
+      {confirmingDelete && order && (
+        <ConfirmDialog
+          title={t.msg.confirmDeleteTitle}
+          message={`${t.msg.confirmDelete} „${order.name}“ — ${t.msg.cannotUndo}`}
+          confirmLabel={t.action.delete}
+          cancelLabel={t.action.cancel}
+          danger
+          busy={del.isPending}
+          onConfirm={remove}
+          onCancel={() => setConfirmingDelete(false)}
+        />
+      )}
     </Modal>
   )
 }
