@@ -1,0 +1,64 @@
+import { clsx, type ClassValue } from 'clsx'
+import { twMerge } from 'tailwind-merge'
+import type { Currency, Status } from '@/types'
+import { t } from './strings'
+
+export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs))
+
+export const formatMoney = (value: number, currency: Currency) =>
+  new Intl.NumberFormat('ka-GE', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: 2,
+  }).format(value)
+
+export const formatDate = (iso: string | null) =>
+  iso
+    ? new Intl.DateTimeFormat('ka-GE', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }).format(new Date(iso + 'T00:00:00'))
+    : '—'
+
+const startOfToday = () => {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  return d
+}
+
+/** Whole days until deadline (negative = late). null when no deadline. */
+export const daysUntil = (iso: string | null): number | null => {
+  if (!iso) return null
+  const diff = new Date(iso + 'T00:00:00').getTime() - startOfToday().getTime()
+  return Math.round(diff / 86_400_000)
+}
+
+export const toIsoDate = (d: Date) => {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+export const addDays = (n: number) => {
+  const d = startOfToday()
+  d.setDate(d.getDate() + n)
+  return toIsoDate(d)
+}
+
+export const statusStyle: Record<Status, string> = {
+  backlog: 'bg-slate-100 text-slate-700 ring-slate-200',
+  todo: 'bg-sky-50 text-sky-700 ring-sky-200',
+  in_progress: 'bg-amber-50 text-amber-800 ring-amber-200',
+  review: 'bg-violet-50 text-violet-700 ring-violet-200',
+  shipped: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+}
+
+export const deadlineInfo = (iso: string | null, status: Status) => {
+  const n = daysUntil(iso)
+  if (n === null) return { label: t.msg.noDeadline, tone: 'text-slate-500' }
+  if (status === 'shipped') return { label: formatDate(iso), tone: 'text-slate-500' }
+  if (n < 0) return { label: t.msg.daysLate(-n), tone: 'text-red-600 font-semibold' }
+  if (n === 0) return { label: t.msg.dueToday, tone: 'text-red-600 font-semibold' }
+  if (n <= 3) return { label: t.msg.daysLeft(n), tone: 'text-amber-600 font-semibold' }
+  return { label: t.msg.daysLeft(n), tone: 'text-slate-600' }
+}

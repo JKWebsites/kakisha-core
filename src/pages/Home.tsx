@@ -1,0 +1,131 @@
+import { Plus, Search } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { OrderCard } from '@/components/OrderCard'
+import { OrderDialog } from '@/components/OrderDialog'
+import { Button, Card, Input, Select } from '@/components/ui'
+import { useAuth } from '@/lib/auth'
+import { t } from '@/lib/strings'
+import { daysUntil } from '@/lib/utils'
+import { useVisibleOrders } from '@/lib/useVisibleOrders'
+import { STATUSES, type Order, type Status } from '@/types'
+
+export default function Home() {
+  const { isManager } = useAuth()
+  const { orders, nameOf, isLoading, error } = useVisibleOrders()
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState<Status | ''>('')
+  const [editing, setEditing] = useState<Order | null>(null)
+  const [creating, setCreating] = useState(false)
+
+  const stats = useMemo(() => {
+    const active = orders.filter((o) => o.status !== 'shipped')
+    const days = (o: Order) => daysUntil(o.deadline)
+    return {
+      active: active.length,
+      dueWeek: active.filter((o) => (days(o) ?? 99) >= 0 && (days(o) ?? 99) <= 7).length,
+      overdue: active.filter((o) => (days(o) ?? 0) < 0).length,
+      shipped: orders.length - active.length,
+    }
+  }, [orders])
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return orders
+      .filter((o) => !status || o.status === status)
+      .filter(
+        (o) =>
+          !q ||
+          o.name.toLowerCase().includes(q) ||
+          o.customer_name.toLowerCase().includes(q),
+      )
+      .sort((a, b) => {
+        // shipped last, then nearest deadline first
+        if ((a.status === 'shipped') !== (b.status === 'shipped'))
+          return a.status === 'shipped' ? 1 : -1
+        return (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')
+      })
+  }, [orders, query, status])
+
+  const tiles = [
+    { label: t.stats.active, value: stats.active, tone: 'text-slate-900' },
+    { label: t.stats.dueWeek, value: stats.dueWeek, tone: 'text-amber-600' },
+    { label: t.stats.overdue, value: stats.overdue, tone: 'text-red-600' },
+    { label: t.stats.shipped, value: stats.shipped, tone: 'text-emerald-600' },
+  ]
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-xl font-bold">{t.nav.home}</h1>
+        {isManager && (
+          <Button onClick={() => setCreating(true)}>
+            <Plus size={16} />
+            {t.action.newOrder}
+          </Button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((s) => (
+          <Card key={s.label}>
+            <div className="text-xs text-slate-500">{s.label}</div>
+            <div className={`text-3xl font-bold ${s.tone}`}>{s.value}</div>
+          </Card>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search size={16} className="absolute top-3 left-3 text-slate-400" />
+          <Input
+            className="pl-9"
+            placeholder={t.msg.search}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <Select
+          className="sm:w-48"
+          value={status}
+          onChange={(e) => setStatus(e.target.value as Status | '')}
+        >
+          <option value="">{t.msg.all}</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {t.status[s]}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      {isLoading && <p className="text-slate-500">{t.msg.loading}</p>}
+      {error && <p className="text-red-600">{error.message}</p>}
+      {!isLoading && filtered.length === 0 && (
+        <p className="py-10 text-center text-slate-500">{t.msg.noOrders}</p>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {filtered.map((o) => (
+          <OrderCard
+            key={o.id}
+            order={o}
+            assigneeName={nameOf(o.assigned_to)}
+            showPrice={isManager}
+            onClick={() => setEditing(o)}
+          />
+        ))}
+      </div>
+
+      {(creating || editing) && (
+        <OrderDialog
+          key={editing?.id ?? 'new'}
+          order={editing}
+          onClose={() => {
+            setCreating(false)
+            setEditing(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}

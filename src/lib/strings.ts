@@ -1,0 +1,78 @@
+import type { Role, Status } from '@/types'
+
+export const t = {
+  appName: 'Kakisha Core',
+  nav: {
+    home: 'მთავარი',
+    analytics: 'ანალიტიკა',
+    kanban: 'კანბან დაფა',
+    employees: 'თანამშრომლები',
+  },
+  status: {
+    backlog: 'ბექლოგი',
+    todo: 'გასაკეთებელი',
+    in_progress: 'მიმდინარე',
+    review: 'შემოწმება',
+    shipped: 'გაგზავნილი',
+  } satisfies Record<Status, string>,
+  role: {
+    manager: 'მენეჯერი',
+    specialist: 'სპეციალისტი',
+  } satisfies Record<Role, string>,
+  field: {
+    name: 'დასახელება',
+    customer: 'კლიენტის სახელი და გვარი',
+    description: 'აღწერა',
+    price: 'ფასი',
+    currency: 'ვალუტა',
+    deadline: 'ვადა',
+    status: 'სტატუსი',
+    assignee: 'პასუხისმგებელი',
+    notes: 'შენიშვნები',
+    fullName: 'სახელი და გვარი',
+    email: 'ელ-ფოსტა',
+    password: 'პაროლი',
+    role: 'როლი',
+  },
+  action: {
+    newOrder: 'ახალი შეკვეთა',
+    save: 'შენახვა',
+    cancel: 'გაუქმება',
+    delete: 'წაშლა',
+    login: 'შესვლა',
+    logout: 'გასვლა',
+    add: 'დამატება',
+  },
+  msg: {
+    search: 'ძებნა...',
+    all: 'ყველა',
+    unassigned: 'არავინ',
+    noOrders: 'შეკვეთები არ მოიძებნა',
+    loading: 'იტვირთება...',
+    overdue: 'ვადაგადაცილებული',
+    dueToday: 'ვადა დღეს',
+    daysLeft: (n: number) => `დარჩა ${n} დღე`,
+    daysLate: (n: number) => `${n} დღით გადაცილებული`,
+    noDeadline: 'ვადის გარეშე',
+    confirmDelete: 'ნამდვილად გსურთ წაშლა?',
+    demoMode:
+      'დემო რეჟიმი: მონაცემები ინახება მხოლოდ ამ ბრაუზერში (Supabase არ არის დაკავშირებული).',
+    loginFailed: 'შესვლა ვერ მოხერხდა. შეამოწმეთ ელ-ფოსტა და პაროლი.',
+    noProfile: 'თქვენი პროფილი ვერ მოიძებნა. მიმართეთ მენეჯერს.',
+    inviteHint:
+      'ახალი თანამშრომლის დასამატებლად შექმენით მომხმარებელი Supabase-ის Authentication განყოფილებაში. პროფილი ავტომატურად გაჩნდება.',
+  },
+  stats: {
+    active: 'აქტიური შეკვეთები',
+    dueWeek: 'ვადა 7 დღეში',
+    overdue: 'ვადაგადაცილებული',
+    shipped: 'გაგზავნილი',
+  },
+  analytics: {
+    byMonth: 'შეკვეთების ღირებულება თვეების მიხედვით',
+    byStatus: 'შეკვეთები სტატუსის მიხედვით',
+    byEmployee: 'დატვირთვა თანამშრომლების მიხედვით',
+    total: 'ჯამური ღირებულება',
+    orders: 'შეკვეთები',
+  },
+}

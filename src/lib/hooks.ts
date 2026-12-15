@@ -1,0 +1,59 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Order, OrderInput } from '@/types'
+import { repo } from './repo'
+
+export const useOrders = () =>
+  useQuery({ queryKey: ['orders'], queryFn: repo.listOrders })
+
+export const useEmployees = () =>
+  useQuery({ queryKey: ['employees'], queryFn: repo.listEmployees })
+
+export const useSaveOrder = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ input, id }: { input: OrderInput; id?: string }) =>
+      repo.saveOrder(input, id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
+  })
+}
+
+export const useDeleteOrder = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: repo.deleteOrder,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
+  })
+}
+
+/** Optimistic status change so kanban drops feel instant. */
+export const useSetStatus = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: Order['status'] }) =>
+      repo.setStatus(id, status),
+    onMutate: async ({ id, status }) => {
+      await qc.cancelQueries({ queryKey: ['orders'] })
+      const prev = qc.getQueryData<Order[]>(['orders'])
+      qc.setQueryData<Order[]>(['orders'], (old) =>
+        old?.map((o) => (o.id === id ? { ...o, status } : o)),
+      )
+      return { prev }
+    },
+    onError: (_e, _v, ctx) => qc.setQueryData(['orders'], ctx?.prev),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['orders'] }),
+  })
+}
+
+export const useSaveEmployee = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      input,
+      id,
+    }: {
+      input: Parameters<typeof repo.saveEmployee>[0]
+      id?: string
+    }) => repo.saveEmployee(input, id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['employees'] }),
+  })
+}

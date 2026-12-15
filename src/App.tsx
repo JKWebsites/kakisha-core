@@ -1,0 +1,48 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Layout } from '@/components/Layout'
+import { AuthProvider, useAuth } from '@/lib/auth'
+import { t } from '@/lib/strings'
+import Analytics from '@/pages/Analytics'
+import Employees from '@/pages/Employees'
+import Home from '@/pages/Home'
+import Kanban from '@/pages/Kanban'
+import Login from '@/pages/Login'
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 15_000, retry: 1 } },
+})
+
+function Gate() {
+  const { loading, profile, isManager } = useAuth()
+  if (loading) {
+    return <div className="p-8 text-center text-slate-500">{t.msg.loading}</div>
+  }
+  if (!profile) return <Login />
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Home />} />
+        <Route path="kanban" element={<Kanban />} />
+        <Route path="employees" element={<Employees />} />
+        <Route
+          path="analytics"
+          element={isManager ? <Analytics /> : <Navigate to="/" replace />}
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BrowserRouter>
+          <Gate />
+        </BrowserRouter>
+      </AuthProvider>
+    </QueryClientProvider>
+  )
+}

@@ -1,0 +1,123 @@
+import type { Employee, Order, OrderInput, Role } from '@/types'
+import { seedEmployees, seedOrders } from './mock'
+import { supabase } from './supabase'
+
+const KEY_ORDERS = 'kakisha.orders'
+const KEY_EMPLOYEES = 'kakisha.employees'
+
+const read = <T>(key: string, seed: () => T[]): T[] => {
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw) return JSON.parse(raw) as T[]
+  } catch {
+    /* fall through to seed */
+  }
+  const data = seed()
+  write(key, data)
+  return data
+}
+const write = (key: string, value: unknown) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+const fail = (error: { message: string } | null) => {
+  if (error) throw new Error(error.message)
+}
+
+const normalize = (r: Order): Order => ({
+  ...r,
+  price: Number(r.price),
+  description: r.description ?? '',
+  notes: r.notes ?? '',
+})
+
+export const repo = {
+  async listOrders(): Promise<Order[]> {
+    if (!supabase) return read<Order>(KEY_ORDERS, seedOrders)
+    const { data, error } = await supabase
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false })
+    fail(error)
+    return (data as Order[]).map(normalize)
+  },
+
+  async saveOrder(input: OrderInput, id?: string): Promise<void> {
+    if (!supabase) {
+      const list = read<Order>(KEY_ORDERS, seedOrders)
+      if (id) {
+        write(KEY_ORDERS, list.map((o) => (o.id === id ? { ...o, ...input } : o)))
+      } else {
+        const created: Order = {
+          ...input,
+          id: crypto.randomUUID(),
+          created_at: new Date().toISOString(),
+        }
+        write(KEY_ORDERS, [created, ...list])
+      }
+      return
+    }
+    const q = id
+      ? supabase.from('orders').update(input).eq('id', id)
+      : supabase.from('orders').insert(input)
+    fail((await q).error)
+  },
+
+  async setStatus(id: string, status: Order['status']): Promise<void> {
+    if (!supabase) {
+      const list = read<Order>(KEY_ORDERS, seedOrders)
+      write(KEY_ORDERS, list.map((o) => (o.id === id ? { ...o, status } : o)))
+      return
+    }
+    fail((await supabase.from('orders').update({ status }).eq('id', id)).error)
+  },
+
+  async deleteOrder(id: string): Promise<void> {
+    if (!supabase) {
+      write(
+        KEY_ORDERS,
+        read<Order>(KEY_ORDERS, seedOrders).filter((o) => o.id !== id),
+      )
+      return
+    }
+    fail((await supabase.from('orders').delete().eq('id', id)).error)
+  },
+
+  async listEmployees(): Promise<Employee[]> {
+    if (!supabase) return read<Employee>(KEY_EMPLOYEES, seedEmployees)
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .order('full_name')
+    fail(error)
+    return data as Employee[]
+  },
+
+  async saveEmployee(
+    input: { full_name: string; email: string; role: Role },
+    id?: string,
+  ): Promise<void> {
+    if (!supabase) {
+      const list = read<Employee>(KEY_EMPLOYEES, seedEmployees)
+      if (id) {
+        write(KEY_EMPLOYEES, list.map((e) => (e.id === id ? { ...e, ...input } : e)))
+      } else {
+        write(KEY_EMPLOYEES, [...list, { ...input, id: crypto.randomUUID() }])
+      }
+      return
+    }
+    if (!id) throw new Error('Create the user in Supabase Authentication first.')
+    fail(
+      (
+        await supabase
+          .from('profiles')
+          .update({ full_name: input.full_name, role: input.role })
+          .eq('id', id)
+      ).error,
+    )
+  },
+}
