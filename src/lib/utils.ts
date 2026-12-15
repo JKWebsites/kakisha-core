@@ -35,6 +35,27 @@ export const daysUntil = (iso: string | null): number | null => {
   return Math.round(diff / 86_400_000)
 }
 
+export type Period = 'today' | 'week' | 'month' | 'year' | 'five_years'
+
+/** Start of the selected reporting period (local time). Weeks start on Monday. */
+export const periodStart = (p: Period): Date => {
+  const d = startOfToday()
+  switch (p) {
+    case 'week':
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+      return d
+    case 'month':
+      d.setDate(1)
+      return d
+    case 'year':
+      return new Date(d.getFullYear(), 0, 1)
+    case 'five_years':
+      return new Date(d.getFullYear() - 5, d.getMonth(), d.getDate())
+    default:
+      return d
+  }
+}
+
 export const toIsoDate = (d: Date) => {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`

@@ -55,7 +55,6 @@ export const t = {
     unassigned: 'არავინ',
     noOrders: 'შეკვეთები არ მოიძებნა',
     emptyColumn: 'ცარიელია',
-    changeStatus: 'სტატუსის შეცვლა',
     loading: 'იტვირთება...',
     overdue: 'ვადაგადაცილებული',
     dueToday: 'ვადა დღეს',
@@ -76,12 +75,18 @@ export const t = {
     overdue: 'ვადაგადაცილებული',
     shipped: 'გაგზავნილი',
   },
+  period: {
+    today: 'დღეს',
+    week: 'ამ კვირაში',
+    month: 'ამ თვეში',
+    year: 'ამ წელს',
+    five_years: 'ბოლო 5 წელი',
+  },
   analytics: {
-    byMonth: 'შეკვეთების ღირებულება თვეების მიხედვით',
+    period: 'პერიოდი',
     byStatus: 'შეკვეთები სტატუსის მიხედვით',
     byEmployee: 'დატვირთვა თანამშრომლების მიხედვით',
     total: 'ჯამური ღირებულება',
-    average: 'საშუალო ღირებულება',
     orders: 'შეკვეთები',
   },
 }

@@ -11,19 +11,32 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core'
 import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { OrderCard } from '@/components/OrderCard'
 import { OrderDialog } from '@/components/OrderDialog'
-import { Select } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { useSetStatus } from '@/lib/hooks'
 import { t } from '@/lib/strings'
 import { useMediaQuery } from '@/lib/useMediaQuery'
-import { cn, statusStyle } from '@/lib/utils'
 import { useVisibleOrders } from '@/lib/useVisibleOrders'
+import { cn, statusStyle } from '@/lib/utils'
 import { STATUSES, type Order, type Status } from '@/types'
 
-function Column({ status, count, children }: { status: Status; count: number; children: React.ReactNode }) {
+function StatusPill({ status }: { status: Status }) {
+  return (
+    <span
+      className={cn(
+        'rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset',
+        statusStyle[status],
+      )}
+    >
+      {t.status[status]}
+    </span>
+  )
+}
+
+/** Desktop/tablet column (side by side, scrolls horizontally). */
+function Column({ status, count, children }: { status: Status; count: number; children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
   return (
     <section
@@ -34,9 +47,7 @@ function Column({ status, count, children }: { status: Status; count: number; ch
       )}
     >
       <header className="mb-3 flex items-center justify-between">
-        <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset', statusStyle[status])}>
-          {t.status[status]}
-        </span>
+        <StatusPill status={status} />
         <span className="text-xs text-slate-500">{count}</span>
       </header>
       <div className="flex min-h-24 flex-1 flex-col gap-3">{children}</div>
@@ -44,91 +55,62 @@ function Column({ status, count, children }: { status: Status; count: number; ch
   )
 }
 
-function DraggableCard({
-  order,
+/** Phone section (stacked vertically, collapsible). The whole section is a drop target. */
+function Section({
+  status,
+  count,
+  open,
+  onToggle,
   children,
 }: {
-  order: Order
-  children: React.ReactNode
+  status: Status
+  count: number
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
 }) {
+  const { setNodeRef, isOver } = useDroppable({ id: status })
+  return (
+    <section
+      ref={setNodeRef}
+      className={cn(
+        'rounded-xl bg-slate-100 transition',
+        isOver && 'bg-indigo-100 ring-2 ring-indigo-300',
+      )}
+    >
+      <button
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between p-3"
+      >
+        <span className="flex items-center gap-2">
+          <StatusPill status={status} />
+          <span className="text-sm text-slate-500">{count}</span>
+        </span>
+        <ChevronDown size={18} className={cn('text-slate-500 transition', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <div className="space-y-3 px-3 pb-3">
+          {count === 0 && (
+            <p className="py-2 text-center text-sm text-slate-400">{t.msg.emptyColumn}</p>
+          )}
+          {children}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function DraggableCard({ order, children }: { order: Order; children: ReactNode }) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: order.id })
   return (
     <div
       ref={setNodeRef}
       {...listeners}
       {...attributes}
-      className={cn('touch-manipulation', isDragging && 'opacity-30')}
+      className={cn('touch-manipulation select-none', isDragging && 'opacity-30')}
     >
       {children}
-    </div>
-  )
-}
-
-/** Phone layout: stacked, collapsible columns; status changes via a dropdown (no dragging). */
-function MobileBoard({
-  orders,
-  card,
-  onMove,
-}: {
-  orders: Order[]
-  card: (o: Order) => React.ReactNode
-  onMove: (id: string, status: Status) => void
-}) {
-  const [collapsed, setCollapsed] = useState<Set<Status>>(new Set(['shipped']))
-  const toggle = (s: Status) =>
-    setCollapsed((prev) => {
-      const next = new Set(prev)
-      if (!next.delete(s)) next.add(s)
-      return next
-    })
-
-  return (
-    <div className="space-y-3">
-      {STATUSES.map((s) => {
-        const items = orders.filter((o) => o.status === s)
-        const open = !collapsed.has(s)
-        return (
-          <section key={s} className="rounded-xl bg-slate-100">
-            <button
-              onClick={() => toggle(s)}
-              aria-expanded={open}
-              className="flex w-full items-center justify-between p-3"
-            >
-              <span className="flex items-center gap-2">
-                <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset', statusStyle[s])}>
-                  {t.status[s]}
-                </span>
-                <span className="text-sm text-slate-500">{items.length}</span>
-              </span>
-              <ChevronDown size={18} className={cn('text-slate-500 transition', open && 'rotate-180')} />
-            </button>
-            {open && (
-              <div className="space-y-3 px-3 pb-3">
-                {items.length === 0 && (
-                  <p className="py-2 text-center text-sm text-slate-400">{t.msg.emptyColumn}</p>
-                )}
-                {items.map((o) => (
-                  <div key={o.id} className="space-y-1.5">
-                    {card(o)}
-                    <Select
-                      aria-label={t.msg.changeStatus}
-                      className="h-9 text-xs"
-                      value={o.status}
-                      onChange={(e) => onMove(o.id, e.target.value as Status)}
-                    >
-                      {STATUSES.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {t.msg.changeStatus}: {t.status[opt]}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        )
-      })}
     </div>
   )
 }
@@ -137,11 +119,12 @@ export default function Kanban() {
   const { isManager } = useAuth()
   const { orders, nameOf, isLoading } = useVisibleOrders()
   const setStatus = useSetStatus()
+  const wide = useMediaQuery('(min-width: 768px)')
   const [active, setActive] = useState<Order | null>(null)
   const [editing, setEditing] = useState<Order | null>(null)
-  const wide = useMediaQuery('(min-width: 768px)')
+  const [collapsed, setCollapsed] = useState<Set<Status>>(new Set(['shipped']))
 
-  // Press-and-hold on touch so vertical/horizontal scrolling still works.
+  // Touch: press and hold to pick a card up, so normal swipes still scroll the page.
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
@@ -159,6 +142,13 @@ export default function Kanban() {
     }
   }
 
+  const toggle = (s: Status) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(s)) next.add(s)
+      return next
+    })
+
   const card = (o: Order) => (
     <OrderCard
       order={o}
@@ -173,41 +163,59 @@ export default function Kanban() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold">{t.nav.kanban}</h1>
       {isLoading && <p className="text-slate-500">{t.msg.loading}</p>}
-      {!wide && (
-        <MobileBoard
-          orders={orders}
-          card={card}
-          onMove={(id, status) => setStatus.mutate({ id, status })}
-        />
-      )}
-      {wide && (
+
       <DndContext
         sensors={sensors}
         onDragStart={onStart}
         onDragEnd={onEnd}
         onDragCancel={() => setActive(null)}
       >
-        <div className="flex gap-4 overflow-x-auto pb-4">
-          {STATUSES.map((s) => {
-            const items = orders.filter((o) => o.status === s)
-            return (
-              <Column key={s} status={s} count={items.length}>
-                {items.map((o) => (
-                  <DraggableCard key={o.id} order={o}>
-                    {card(o)}
-                  </DraggableCard>
-                ))}
-              </Column>
-            )
-          })}
-        </div>
+        {wide ? (
+          <div className="flex gap-4 overflow-x-auto pb-4">
+            {STATUSES.map((s) => {
+              const items = orders.filter((o) => o.status === s)
+              return (
+                <Column key={s} status={s} count={items.length}>
+                  {items.map((o) => (
+                    <DraggableCard key={o.id} order={o}>
+                      {card(o)}
+                    </DraggableCard>
+                  ))}
+                </Column>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {STATUSES.map((s) => {
+              const items = orders.filter((o) => o.status === s)
+              return (
+                <Section
+                  key={s}
+                  status={s}
+                  count={items.length}
+                  open={!collapsed.has(s)}
+                  onToggle={() => toggle(s)}
+                >
+                  {items.map((o) => (
+                    <DraggableCard key={o.id} order={o}>
+                      {card(o)}
+                    </DraggableCard>
+                  ))}
+                </Section>
+              )
+            })}
+          </div>
+        )}
+
         <DragOverlay>
           {active && (
-            <div className="w-68 rotate-2 shadow-xl">{card(active)}</div>
+            <div className={cn('rotate-2 shadow-xl', wide ? 'w-68' : 'w-[calc(100vw-3.5rem)]')}>
+              {card(active)}
+            </div>
           )}
         </DragOverlay>
       </DndContext>
-      )}
 
       {editing && (
         <OrderDialog key={editing.id} order={editing} onClose={() => setEditing(null)} />

@@ -1,18 +1,11 @@
 import { useMemo, useState } from 'react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import { Card, Select } from '@/components/ui'
 import { useEmployees, useOrders } from '@/lib/hooks'
 import { t } from '@/lib/strings'
-import { formatMoney } from '@/lib/utils'
-import { CURRENCIES, STATUSES, type Currency } from '@/types'
+import { formatMoney, periodStart, type Period } from '@/lib/utils'
+import { CURRENCIES, STATUSES } from '@/types'
+
+const PERIODS: Period[] = ['today', 'week', 'month', 'year', 'five_years']
 
 const STATUS_BAR: Record<string, string> = {
   backlog: 'bg-slate-400',
@@ -21,8 +14,6 @@ const STATUS_BAR: Record<string, string> = {
   review: 'bg-violet-500',
   shipped: 'bg-emerald-500',
 }
-
-const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 
 /** Readable on any width: label + count on top, proportional bar below. */
 function BarList({
@@ -52,28 +43,20 @@ function BarList({
 }
 
 export default function Analytics() {
-  const { data: orders = [] } = useOrders()
+  const { data: allOrders = [] } = useOrders()
   const { data: employees = [] } = useEmployees()
-  const [currency, setCurrency] = useState<Currency>('GEL')
+  const [period, setPeriod] = useState<Period>('month')
 
-  const inCurrency = useMemo(
-    () => orders.filter((o) => o.currency === currency),
-    [orders, currency],
-  )
-  const total = inCurrency.reduce((s, o) => s + o.price, 0)
-  const average = inCurrency.length ? total / inCurrency.length : 0
+  // Orders taken (created) within the selected period.
+  const orders = useMemo(() => {
+    const from = periodStart(period).getTime()
+    return allOrders.filter((o) => new Date(o.created_at).getTime() >= from)
+  }, [allOrders, period])
 
-  const byMonth = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const o of inCurrency) {
-      const key = o.created_at.slice(0, 7)
-      m.set(key, (m.get(key) ?? 0) + o.price)
-    }
-    return [...m.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-6)
-      .map(([month, value]) => ({ month: `${month.slice(5)}/${month.slice(2, 4)}`, value }))
-  }, [inCurrency])
+  const totals = CURRENCIES.map((c) => ({
+    currency: c,
+    value: orders.filter((o) => o.currency === c).reduce((s, o) => s + o.price, 0),
+  })).filter((x) => x.value > 0)
 
   const statusRows = STATUSES.map((s) => ({
     key: s,
@@ -97,12 +80,15 @@ export default function Analytics() {
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-xl font-bold">{t.nav.analytics}</h1>
         <Select
-          className="w-24"
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value as Currency)}
+          className="w-44"
+          aria-label={t.analytics.period}
+          value={period}
+          onChange={(e) => setPeriod(e.target.value as Period)}
         >
-          {CURRENCIES.map((c) => (
-            <option key={c}>{c}</option>
+          {PERIODS.map((p) => (
+            <option key={p} value={p}>
+              {t.period[p]}
+            </option>
           ))}
         </Select>
       </div>
@@ -110,38 +96,23 @@ export default function Analytics() {
       <div className="grid grid-cols-2 gap-3">
         <Card className="col-span-2 sm:col-span-1">
           <div className="text-xs text-slate-500">{t.analytics.total}</div>
-          <div className="truncate text-2xl font-bold">{formatMoney(total, currency)}</div>
+          {totals.length === 0 ? (
+            <div className="text-2xl font-bold">—</div>
+          ) : (
+            <div className="space-y-0.5">
+              {totals.map((x) => (
+                <div key={x.currency} className="text-xl font-bold sm:text-2xl">
+                  {formatMoney(x.value, x.currency)}
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
-        <Card>
+        <Card className="col-span-2 sm:col-span-1">
           <div className="text-xs text-slate-500">{t.analytics.orders}</div>
-          <div className="text-2xl font-bold">{inCurrency.length}</div>
-        </Card>
-        <Card>
-          <div className="text-xs text-slate-500">{t.analytics.average}</div>
-          <div className="text-xl font-bold sm:text-2xl">{formatMoney(average, currency, 0)}</div>
+          <div className="text-2xl font-bold">{orders.length}</div>
         </Card>
       </div>
-
-      <Card>
-        <h2 className="mb-3 text-sm font-semibold">{t.analytics.byMonth}</h2>
-        <div className="h-52 sm:h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={byMonth} margin={{ top: 4, right: 4, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="month" fontSize={12} tickLine={false} />
-              <YAxis
-                fontSize={12}
-                width={44}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(v: number) => compact.format(v)}
-              />
-              <Tooltip formatter={(v) => formatMoney(Number(v), currency)} />
-              <Bar dataKey="value" fill="#4f46e5" radius={[6, 6, 0, 0]} maxBarSize={48} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
