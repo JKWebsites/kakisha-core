@@ -11,7 +11,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core'
 import { ChevronDown } from 'lucide-react'
-import { useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from 'react'
 import { OrderCard } from '@/components/OrderCard'
 import { OrderDialog } from '@/components/OrderDialog'
 import { useAuth } from '@/lib/auth'
@@ -28,6 +28,13 @@ import { STATUSES, type Order, type Status } from '@/types'
  * enough that a tap or the start of a scroll is never mistaken for a drag.
  */
 const HOLD_MS = 500
+
+/** Shipped orders leave the board this many days after they were shipped. */
+const SHIPPED_VISIBLE_DAYS = 14
+
+/** Specialists move an order one step at a time and never back into the backlog. */
+const isStep = (from: Status, to: Status) =>
+  to !== 'backlog' && Math.abs(STATUSES.indexOf(to) - STATUSES.indexOf(from)) === 1
 
 function StatusPill({ status }: { status: Status }) {
   return (
@@ -170,7 +177,20 @@ function DraggableCard({
 
 export default function Kanban() {
   const { isManager, effectiveUserId, viewAs, demo } = useAuth()
-  const { orders, nameOf, isLoading } = useVisibleOrders({ includeUnassigned: true })
+  const { orders: allOrders, nameOf, isLoading } = useVisibleOrders({ includeUnassigned: true })
+  const orders = useMemo(() => {
+    const cutoff = Date.now() - SHIPPED_VISIBLE_DAYS * 86_400_000
+    return allOrders.filter(
+      (o) => !(o.status === 'shipped' && o.shipped_at && new Date(o.shipped_at).getTime() < cutoff),
+    )
+  }, [allOrders])
+  const [notice, setNotice] = useState('')
+  const noticeTimer = useRef<number | undefined>(undefined)
+  const flash = (msg: string) => {
+    setNotice(msg)
+    window.clearTimeout(noticeTimer.current)
+    noticeTimer.current = window.setTimeout(() => setNotice(''), 4000)
+  }
   const setStatus = useSetStatus()
   const claim = useClaimOrder()
   const wide = useMediaQuery('(min-width: 768px)')
@@ -203,16 +223,21 @@ export default function Kanban() {
     const order = orders.find((o) => o.id === e.active.id)
     const target = e.over?.id as Status | undefined
     if (!order || !target) return
-    // A specialist may only move an unassigned order by taking it: into "in progress".
-    if (!isManager && order.assigned_to === null) {
-      if (target === 'in_progress' && effectiveUserId) {
-        claim.mutate({
-          id: order.id,
-          userId: effectiveUserId,
-          asSpecialist: !demo && !viewAs,
-        })
+    // Managers and developers move cards freely. Specialists keep the flow.
+    if (!isManager) {
+      if (order.assigned_to === null) {
+        // The only thing they may do with an unassigned backlog order: take it, into "to do".
+        if (order.status === 'backlog' && target === 'todo' && effectiveUserId) {
+          claim.mutate({ id: order.id, userId: effectiveUserId, asSpecialist: !demo && !viewAs })
+        } else if (target !== order.status) {
+          flash(t.claimBlocked)
+        }
+        return
       }
-      return
+      if (target !== order.status && !isStep(order.status, target)) {
+        flash(t.flowBlocked)
+        return
+      }
     }
     if (target !== order.status) setStatus.mutate({ id: order.id, status: target })
   }
@@ -238,6 +263,11 @@ export default function Kanban() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold">{t.nav.kanban}</h1>
       {isLoading && <p className="text-slate-500">{t.msg.loading}</p>}
+      {notice && (
+        <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          {notice}
+        </p>
+      )}
       {!isManager && orders.some((o) => o.assigned_to === null) && (
         <p className="rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-700">{t.claimHint}</p>
       )}

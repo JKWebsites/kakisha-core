@@ -33,6 +33,10 @@ const write = (key: string, value: unknown) => {
   }
 }
 
+/** Demo-mode twin of the database trigger that stamps when an order was shipped. */
+const shippedAt = (prev: Order | undefined, status: Order['status']) =>
+  status !== 'shipped' ? null : prev?.status === 'shipped' ? prev.shipped_at : new Date().toISOString()
+
 const fail = (error: { message: string } | null) => {
   if (error) throw new Error(error.message)
 }
@@ -42,6 +46,7 @@ const normalize = (r: Order): Order => ({
   price: Number(r.price),
   expenses: Number(r.expenses ?? 0),
   salary_percent: Number(r.salary_percent ?? 0),
+  shipped_at: r.shipped_at ?? null,
   description: r.description ?? '',
   notes: r.notes ?? '',
 })
@@ -61,12 +66,18 @@ export const repo = {
     if (!supabase) {
       const list = read<Order>(KEY_ORDERS, seedOrders)
       if (id) {
-        write(KEY_ORDERS, list.map((o) => (o.id === id ? { ...o, ...input } : o)))
+        write(
+          KEY_ORDERS,
+          list.map((o) =>
+            o.id === id ? { ...o, ...input, shipped_at: shippedAt(o, input.status) } : o,
+          ),
+        )
       } else {
         const created: Order = {
           ...input,
           id: crypto.randomUUID(),
           created_at: new Date().toISOString(),
+          shipped_at: shippedAt(undefined, input.status),
         }
         write(KEY_ORDERS, [created, ...list])
       }
@@ -81,15 +92,18 @@ export const repo = {
   async setStatus(id: string, status: Order['status']): Promise<void> {
     if (!supabase) {
       const list = read<Order>(KEY_ORDERS, seedOrders)
-      write(KEY_ORDERS, list.map((o) => (o.id === id ? { ...o, status } : o)))
+      write(
+        KEY_ORDERS,
+        list.map((o) => (o.id === id ? { ...o, status, shipped_at: shippedAt(o, status) } : o)),
+      )
       return
     }
     fail((await supabase.from('orders').update({ status }).eq('id', id)).error)
   },
 
   /**
-   * A specialist takes an unassigned order: assigns them, moves it to in progress and locks
-   * in their current percent. Real specialists use the database function (atomic, and the
+   * A specialist takes an unassigned backlog order: assigns them, moves it to "to do" and
+   * locks in their current percent. Real specialists use the database function (atomic, and the
    * only way they may assign). Demo mode and the developer's preview write directly.
    */
   async claimOrder(id: string, userId: string, asSpecialist: boolean): Promise<void> {
@@ -99,15 +113,15 @@ export const repo = {
     }
     const employees = await this.listEmployees()
     const percent = percentFor(employees.find((e) => e.id === userId))
-    const patch = { assigned_to: userId, status: 'in_progress' as const, salary_percent: percent }
+    const patch = { assigned_to: userId, status: 'todo' as const, salary_percent: percent }
     if (!supabase) {
       const list = read<Order>(KEY_ORDERS, seedOrders)
       const target = list.find((o) => o.id === id)
-      if (!target || target.assigned_to) throw new Error('Order is already taken')
+      if (!target || target.assigned_to || target.status !== 'backlog') throw new Error('Order is already taken')
       write(KEY_ORDERS, list.map((o) => (o.id === id ? { ...o, ...patch } : o)))
       return
     }
-    fail((await supabase.from('orders').update(patch).eq('id', id).is('assigned_to', null)).error)
+    fail((await supabase.from('orders').update(patch).eq('id', id).is('assigned_to', null).eq('status', 'backlog')).error)
   },
 
   async deleteOrder(id: string): Promise<void> {

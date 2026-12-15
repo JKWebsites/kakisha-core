@@ -48,7 +48,11 @@ export const useSetStatus = () => {
       await qc.cancelQueries({ queryKey: ['orders'] })
       const prev = qc.getQueryData<Order[]>(['orders'])
       qc.setQueryData<Order[]>(['orders'], (old) =>
-        old?.map((o) => (o.id === id ? { ...o, status } : o)),
+        old?.map((o) =>
+          o.id === id
+            ? { ...o, status, shipped_at: status === 'shipped' ? new Date().toISOString() : null }
+            : o,
+        ),
       )
       return { prev }
     },
@@ -57,7 +61,7 @@ export const useSetStatus = () => {
   })
 }
 
-/** Specialist takes an unassigned order by dragging it into in progress. */
+/** Specialist takes an unassigned backlog order by dragging it into "to do". */
 export const useClaimOrder = () => {
   const qc = useQueryClient()
   return useMutation({
@@ -67,7 +71,7 @@ export const useClaimOrder = () => {
       await qc.cancelQueries({ queryKey: ['orders'] })
       const prev = qc.getQueryData<Order[]>(['orders'])
       qc.setQueryData<Order[]>(['orders'], (old) =>
-        old?.map((o) => (o.id === id ? { ...o, assigned_to: userId, status: 'in_progress' } : o)),
+        old?.map((o) => (o.id === id ? { ...o, assigned_to: userId, status: 'todo' } : o)),
       )
       return { prev }
     },

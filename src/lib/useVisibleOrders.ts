@@ -17,7 +17,7 @@ export function useVisibleOrders({ includeUnassigned = false } = {}) {
         (o) =>
           isManager ||
           o.assigned_to === effectiveUserId ||
-          (includeUnassigned && o.assigned_to === null),
+          (includeUnassigned && o.assigned_to === null && o.status === 'backlog'),
       ),
     [orders.data, isManager, effectiveUserId, includeUnassigned],
   )
