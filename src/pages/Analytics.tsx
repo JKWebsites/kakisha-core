@@ -70,10 +70,7 @@ export default function Analytics() {
   const totals = CURRENCIES.map((c) => {
     const rows = orders.filter((o) => o.currency === c)
     const turnover = rows.reduce((s, o) => s + o.price, 0)
-    const expenses = rows.reduce(
-      (s, o) => s + orderCosts(o, employees.find((e) => e.id === o.assigned_to)).total,
-      0,
-    )
+    const expenses = rows.reduce((s, o) => s + orderCosts(o).total, 0)
     return { currency: c, turnover, profit: turnover - expenses, used: rows.length > 0 }
   }).filter((x) => x.used)
 

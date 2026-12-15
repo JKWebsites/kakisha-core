@@ -2,12 +2,11 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '@/lib/auth'
 import { useDeleteOrder, useEmployees, useSaveOrder } from '@/lib/hooks'
 import { t } from '@/lib/strings'
-import { cn, deadlineInfo, formatDate, formatMoney, orderCosts } from '@/lib/utils'
+import { cn, deadlineInfo, formatDate, formatMoney, orderCosts, percentFor } from '@/lib/utils'
 import {
   CURRENCIES,
   STATUSES,
   type Currency,
-  type Employee,
   type Order,
   type OrderInput,
   type Status,
@@ -21,6 +20,7 @@ const empty: OrderInput = {
   description: '',
   price: 0,
   expenses: 0,
+  salary_percent: 0,
   currency: 'GEL',
   deadline: null,
   status: 'backlog',
@@ -42,14 +42,14 @@ function CostBreakdown({
   price,
   expenses,
   currency,
-  assignee,
+  salaryPercent,
 }: {
   price: number
   expenses: number
   currency: Currency
-  assignee?: Employee | null
+  salaryPercent: number
 }) {
-  const c = orderCosts({ price, expenses }, assignee)
+  const c = orderCosts({ price, expenses, salary_percent: salaryPercent })
   const money = (v: number) => formatMoney(v, currency)
   return (
     <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
@@ -106,6 +106,13 @@ export function OrderDialog({
     setForm((f) => ({ ...f, [key]: value }))
   const lock = !isManager
 
+  // The percent is locked in when an order is created or (re)assigned, using the assignee's
+  // agreement at that moment. Editing anything else keeps the locked value.
+  const assigneeChanged = !order || form.assigned_to !== order.assigned_to
+  const lockedPercent = assigneeChanged
+    ? percentFor(employees.find((e) => e.id === form.assigned_to))
+    : (order?.salary_percent ?? 0)
+
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const input: OrderInput = {
@@ -114,6 +121,7 @@ export function OrderDialog({
       description: form.description,
       price: form.price,
       expenses: form.expenses,
+      salary_percent: lockedPercent,
       currency: form.currency,
       deadline: form.deadline,
       status: form.status,
@@ -158,7 +166,7 @@ export function OrderDialog({
               price={order.price}
               expenses={order.expenses}
               currency={order.currency}
-              assignee={employees.find((e) => e.id === order.assigned_to)}
+              salaryPercent={order.salary_percent}
             />
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -240,7 +248,7 @@ export function OrderDialog({
               price={form.price}
               expenses={form.expenses}
               currency={form.currency}
-              assignee={employees.find((e) => e.id === form.assigned_to)}
+              salaryPercent={lockedPercent}
             />
           </>
         )}

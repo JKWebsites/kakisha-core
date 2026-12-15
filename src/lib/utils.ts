@@ -13,18 +13,26 @@ export const formatMoney = (value: number, currency: Currency, digits = 2) =>
     maximumFractionDigits: digits,
   }).format(value)
 
+/** Percent an assignee earns per order: only percent agreements count (fixed pay is monthly). */
+export const percentFor = (e?: Pick<Employee, 'salary_type' | 'salary_value'> | null) =>
+  e?.salary_type === 'percent' ? e.salary_value : 0
+
 /**
- * Cost breakdown of one order. Salary expense exists only when the assignee is on a percent
- * agreement (price x percent). Fixed monthly salaries are not tied to a single order.
+ * Cost breakdown of one order. Salary = price x the percent locked in on the order,
+ * so later changes to an employee's agreement don't rewrite past orders.
  */
 export const orderCosts = (
-  order: Pick<Order, 'price' | 'expenses'>,
-  assignee?: Pick<Employee, 'salary_type' | 'salary_value'> | null,
+  order: Pick<Order, 'price' | 'expenses' | 'salary_percent'>,
 ) => {
-  const percent = assignee?.salary_type === 'percent' ? assignee.salary_value : 0
-  const salary = (order.price * percent) / 100
+  const salary = (order.price * order.salary_percent) / 100
   const total = order.expenses + salary
-  return { consumables: order.expenses, salary, percent, total, profit: order.price - total }
+  return {
+    consumables: order.expenses,
+    salary,
+    percent: order.salary_percent,
+    total,
+    profit: order.price - total,
+  }
 }
 
 export const formatDate = (iso: string | null) =>

@@ -17,7 +17,9 @@ export interface Order {
   customer_name: string
   description: string
   price: number
-  expenses: number // same currency as price
+  expenses: number // consumables, same currency as price
+  /** Percent of price paid to the assignee, locked in when assigned (0 = none). */
+  salary_percent: number
   currency: Currency
   deadline: string | null // YYYY-MM-DD
   status: Status
