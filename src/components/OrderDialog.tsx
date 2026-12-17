@@ -2,7 +2,16 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '@/lib/auth'
 import { useDeleteOrder, useEmployees, useSaveOrder } from '@/lib/hooks'
 import { t } from '@/lib/strings'
-import { cn, deadlineInfo, formatDate, formatMoney, orderCosts, percentFor } from '@/lib/utils'
+import {
+  cn,
+  deadlineInfo,
+  formatDate,
+  formatMoney,
+  formatTimestamp,
+  orderCosts,
+  percentFor,
+  timeConsumed,
+} from '@/lib/utils'
 import {
   CURRENCIES,
   STATUSES,
@@ -174,7 +183,7 @@ export function OrderDialog({
               {order.deadline && (
                 <>
                   {formatDate(order.deadline)}
-                  <span className={cn('block text-xs', dl.tone)}>{dl.label}</span>
+                  {order.status !== 'shipped' && <span className={cn('block text-xs', dl.tone)}>{dl.label}</span>}
                 </>
               )}
             </Row>
@@ -182,6 +191,12 @@ export function OrderDialog({
               <StatusBadge status={order.status} />
             </Row>
           </div>
+          {order.status === 'shipped' && order.shipped_at && (
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
+              <Row label={t.field.endDate}>{formatTimestamp(order.shipped_at)}</Row>
+              <Row label={t.field.timeConsumed}>{timeConsumed(order.started_at, order.shipped_at)}</Row>
+            </div>
+          )}
           <Row label={t.field.assignee}>{assignee ?? t.msg.unassigned}</Row>
           <Row label={t.field.notes}>{order.notes}</Row>
         </dl>

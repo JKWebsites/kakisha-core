@@ -1,6 +1,6 @@
-import { CalendarDays, User } from 'lucide-react'
+import { CalendarDays, CircleCheck, Timer, User } from 'lucide-react'
 import { t } from '@/lib/strings'
-import { cn, deadlineInfo, formatMoney, statusStyle } from '@/lib/utils'
+import { cn, deadlineInfo, formatMoney, formatTimestamp, statusStyle, timeConsumed } from '@/lib/utils'
 import type { Order } from '@/types'
 import { Card } from './ui'
 
@@ -22,6 +22,8 @@ interface Props {
   assigneeName?: string
   showPrice: boolean
   showStatus?: boolean
+  /** Finished orders show end date and time spent instead of the deadline. */
+  showCompletion?: boolean
   onClick?: () => void
   className?: string
 }
@@ -31,10 +33,13 @@ export function OrderCard({
   assigneeName,
   showPrice,
   showStatus = true,
+  showCompletion = false,
   onClick,
   className,
 }: Props) {
   const dl = deadlineInfo(order.deadline, order.status)
+  const completed = showCompletion && order.status === 'shipped' && order.shipped_at
+  const spent = timeConsumed(order.started_at, order.shipped_at)
   return (
     <Card
       onClick={onClick}
@@ -59,10 +64,23 @@ export function OrderCard({
       {/* Wraps: in a narrow card the price drops under the details instead of squeezing them. */}
       <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1 border-t border-slate-100 pt-3">
         <div className="min-w-0 space-y-1 text-sm">
-          <div className={cn('flex items-start gap-1.5', dl.tone)}>
-            <CalendarDays size={14} className="mt-[3px] shrink-0" />
-            <span className="min-w-0">{dl.label}</span>
-          </div>
+          {completed ? (
+            <>
+              <div className="flex items-start gap-1.5 text-emerald-700" title={t.field.endDate}>
+                <CircleCheck size={14} className="mt-[3px] shrink-0" />
+                <span className="min-w-0">{formatTimestamp(order.shipped_at)}</span>
+              </div>
+              <div className="flex items-start gap-1.5 text-slate-500" title={t.field.timeConsumed}>
+                <Timer size={14} className="mt-[3px] shrink-0" />
+                <span className="min-w-0">{spent ?? '—'}</span>
+              </div>
+            </>
+          ) : (
+            <div className={cn('flex items-start gap-1.5', dl.tone)}>
+              <CalendarDays size={14} className="mt-[3px] shrink-0" />
+              <span className="min-w-0">{dl.label}</span>
+            </div>
+          )}
           <div className="flex items-start gap-1.5 text-slate-500">
             <User size={14} className="mt-[3px] shrink-0" />
             <span className="min-w-0 break-words">{assigneeName ?? t.msg.unassigned}</span>

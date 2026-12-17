@@ -28,9 +28,11 @@ export interface Order {
   created_at: string
   /** When it reached "shipped" (set by the database); the kanban hides it after 14 days. */
   shipped_at: string | null
+  /** When work began; set by the database, null if never tracked. */
+  started_at: string | null
 }
 
-export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at'>
+export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'started_at'>
 
 export type SalaryType = 'fixed' | 'percent'
 

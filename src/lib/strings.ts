@@ -8,6 +8,11 @@ export const t = {
     kanban: 'კანბან დაფა',
     employees: 'თანამშრომლები',
   },
+  duration: {
+    days: (d: number, h: number) => (h ? `${d} დღე ${h} სთ` : `${d} დღე`),
+    hours: (h: number, m: number) => (m ? `${h} სთ ${m} წთ` : `${h} სთ`),
+    minutes: (m: number) => `${m} წთ`,
+  },
   status: {
     backlog: 'ბექლოგი',
     todo: 'გასაკეთებელი',
@@ -36,6 +41,8 @@ export const t = {
     profit: 'მოგება',
     currency: 'ვალუტა',
     deadline: 'ვადა',
+    endDate: 'დასრულების თარიღი',
+    timeConsumed: 'დახარჯული დრო',
     status: 'სტატუსი',
     assignee: 'პასუხისმგებელი',
     notes: 'შენიშვნები',

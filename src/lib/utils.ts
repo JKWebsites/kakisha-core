@@ -35,6 +35,24 @@ export const orderCosts = (
   }
 }
 
+/** Calendar time between work start and finish; null when the start was never recorded. */
+export function timeConsumed(start: string | null, end: string | null) {
+  if (!start || !end) return null
+  const minutes = Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / 60_000))
+  const d = Math.floor(minutes / 1440)
+  const h = Math.floor((minutes % 1440) / 60)
+  const m = minutes % 60
+  if (d) return t.duration.days(d, h)
+  if (h) return t.duration.hours(h, m)
+  return t.duration.minutes(m)
+}
+
+/** Local calendar date of a timestamp, e.g. the day an order was finished. */
+export const formatTimestamp = (iso: string | null) =>
+  iso
+    ? new Intl.DateTimeFormat('ka-GE', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso))
+    : ''
+
 export const formatDate = (iso: string | null) =>
   iso
     ? new Intl.DateTimeFormat('ka-GE', {

@@ -37,6 +37,19 @@ const write = (key: string, value: unknown) => {
 const shippedAt = (prev: Order | undefined, status: Order['status']) =>
   status !== 'shipped' ? null : prev?.status === 'shipped' ? prev.shipped_at : new Date().toISOString()
 
+/** Demo-mode twin of the same trigger's work-start rule. */
+const startedAt = (prev: Order | undefined, status: Order['status']) => {
+  if (status === 'backlog' || status === 'todo') return null
+  const working = status === 'in_progress' || status === 'review'
+  const fresh = !prev || prev.status === 'backlog' || prev.status === 'todo'
+  return prev?.started_at ?? (working && fresh ? new Date().toISOString() : null)
+}
+
+const stamps = (prev: Order | undefined, status: Order['status']) => ({
+  shipped_at: shippedAt(prev, status),
+  started_at: startedAt(prev, status),
+})
+
 const fail = (error: { message: string } | null) => {
   if (error) throw new Error(error.message)
 }
@@ -47,6 +60,7 @@ const normalize = (r: Order): Order => ({
   expenses: Number(r.expenses ?? 0),
   salary_percent: Number(r.salary_percent ?? 0),
   shipped_at: r.shipped_at ?? null,
+  started_at: r.started_at ?? null,
   description: r.description ?? '',
   notes: r.notes ?? '',
 })
@@ -69,7 +83,7 @@ export const repo = {
         write(
           KEY_ORDERS,
           list.map((o) =>
-            o.id === id ? { ...o, ...input, shipped_at: shippedAt(o, input.status) } : o,
+            o.id === id ? { ...o, ...input, ...stamps(o, input.status) } : o,
           ),
         )
       } else {
@@ -77,7 +91,7 @@ export const repo = {
           ...input,
           id: crypto.randomUUID(),
           created_at: new Date().toISOString(),
-          shipped_at: shippedAt(undefined, input.status),
+          ...stamps(undefined, input.status),
         }
         write(KEY_ORDERS, [created, ...list])
       }
@@ -94,7 +108,7 @@ export const repo = {
       const list = read<Order>(KEY_ORDERS, seedOrders)
       write(
         KEY_ORDERS,
-        list.map((o) => (o.id === id ? { ...o, status, shipped_at: shippedAt(o, status) } : o)),
+        list.map((o) => (o.id === id ? { ...o, status, ...stamps(o, status) } : o)),
       )
       return
     }

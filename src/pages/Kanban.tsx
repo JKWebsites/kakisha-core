@@ -257,6 +257,7 @@ export default function Kanban() {
       assigneeName={nameOf(o.assigned_to)}
       showPrice={isManager}
       showStatus={false}
+      showCompletion
       onClick={() => setEditing(o)}
     />
   )
