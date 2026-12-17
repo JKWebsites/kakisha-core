@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '@/lib/auth'
-import { useDeleteOrder, useEmployees, useSaveOrder } from '@/lib/hooks'
+import { useDeleteOrder, useEmployees, useEntries, useSaveOrder } from '@/lib/hooks'
 import { t } from '@/lib/strings'
 import {
   cn,
@@ -21,6 +21,7 @@ import {
   type Status,
 } from '@/types'
 import { StatusBadge } from './OrderCard'
+import { OrderEntries } from './OrderEntries'
 import { SalaryPayments } from './SalaryPayments'
 import { Button, ConfirmDialog, Field, Input, Modal, ModalFooter, Select, Textarea } from './ui'
 
@@ -30,7 +31,6 @@ const empty: OrderInput = {
   description: '',
   price: 0,
   expenses: 0,
-  paid: 0,
   salary_percent: 0,
   currency: 'GEL',
   deadline: null,
@@ -122,6 +122,11 @@ export function OrderDialog({
   const [form, setForm] = useState<OrderInput>(order ? { ...order } : empty)
   const [error, setError] = useState('')
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  // live sum: the `order` prop is a snapshot taken when the dialog opened
+  const { data: entries = [] } = useEntries()
+  const received = entries
+    .filter((x) => x.order_id === order?.id && x.kind === 'income')
+    .reduce((s, x) => s + x.amount, 0)
 
   const set = <K extends keyof OrderInput>(key: K, value: OrderInput[K]) =>
     setForm((f) => ({ ...f, [key]: value }))
@@ -142,7 +147,6 @@ export function OrderDialog({
       description: form.description,
       price: form.price,
       expenses: form.expenses,
-      paid: form.paid,
       salary_percent: lockedPercent,
       currency: form.currency,
       deadline: form.deadline,
@@ -186,11 +190,17 @@ export function OrderDialog({
           {isManager && (
             <CostBreakdown
               price={order.price}
-              paid={order.paid}
+              paid={received}
               expenses={order.expenses}
               currency={order.currency}
               salaryPercent={order.salary_percent}
             />
+          )}
+          {isManager && (
+            <>
+              <OrderEntries order={order} kind="income" />
+              <OrderEntries order={order} kind="material" />
+            </>
           )}
           <SalaryPayments order={order} />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
@@ -268,17 +278,6 @@ export function OrderDialog({
                 </Field>
               </div>
             </div>
-            <Field label={t.field.paid}>
-              <Input
-                type="number"
-                min={0}
-                max={form.price}
-                step="0.01"
-                required
-                value={form.paid}
-                onChange={(e) => set('paid', Number(e.target.value))}
-              />
-            </Field>
             <Field label={t.field.expenses}>
               <Input
                 type="number"
@@ -291,7 +290,7 @@ export function OrderDialog({
             </Field>
             <CostBreakdown
               price={form.price}
-              paid={form.paid}
+              paid={received}
               expenses={form.expenses}
               currency={form.currency}
               salaryPercent={lockedPercent}

@@ -1,6 +1,8 @@
 import type {
   Employee,
+  EntryInput,
   Order,
+  OrderEntry,
   OrderInput,
   PaymentInput,
   Role,
@@ -18,6 +20,31 @@ const KEY_ORDERS = 'kakisha.orders'
 const KEY_EMPLOYEES = 'kakisha.employees'
 const KEY_PAYMENTS = 'kakisha.payments'
 const noPayments = (): SalaryPayment[] => []
+const KEY_ENTRIES = 'kakisha.entries'
+const seedEntries = (): OrderEntry[] =>
+  seedOrders()
+    .filter((o) => o.paid > 0)
+    .map((o) => ({
+      id: `in-${o.id}`,
+      order_id: o.id,
+      kind: 'income',
+      amount: o.paid,
+      currency: o.currency,
+      note: '',
+      paid_on: o.created_at.slice(0, 10),
+      created_at: o.created_at,
+    }))
+
+/** Demo-mode twin of the trigger that keeps orders.paid in step with the income entries. */
+const syncPaid = (orderId: string, entries: OrderEntry[]) => {
+  const paid = entries
+    .filter((e) => e.order_id === orderId && e.kind === 'income')
+    .reduce((s, e) => s + e.amount, 0)
+  write(
+    KEY_ORDERS,
+    read<Order>(KEY_ORDERS, seedOrders).map((o) => (o.id === orderId ? { ...o, paid } : o)),
+  )
+}
 
 const read = <T>(key: string, seed: () => T[]): T[] => {
   try {
@@ -95,6 +122,7 @@ export const repo = {
       } else {
         const created: Order = {
           ...input,
+          paid: 0,
           id: crypto.randomUUID(),
           created_at: new Date().toISOString(),
           ...stamps(undefined, input.status),
@@ -147,7 +175,10 @@ export const repo = {
   async deleteOrder(id: string): Promise<void> {
     if (!supabase) {
       // same rule as the database: recorded money blocks deletion
-      if (read<SalaryPayment>(KEY_PAYMENTS, noPayments).some((p) => p.order_id === id)) {
+      const hasMoney =
+        read<SalaryPayment>(KEY_PAYMENTS, noPayments).some((p) => p.order_id === id) ||
+        read<OrderEntry>(KEY_ENTRIES, seedEntries).some((e) => e.order_id === id)
+      if (hasMoney) {
         throw new Error(t.payroll.blocksDelete)
       }
       write(
@@ -159,6 +190,39 @@ export const repo = {
     const { error } = await supabase.from('orders').delete().eq('id', id)
     if (error?.code === '23503') throw new Error(t.payroll.blocksDelete)
     fail(error)
+  },
+
+  async listEntries(): Promise<OrderEntry[]> {
+    if (!supabase) return read<OrderEntry>(KEY_ENTRIES, seedEntries)
+    const { data, error } = await supabase
+      .from('order_entries')
+      .select('*')
+      .order('paid_on', { ascending: false })
+    fail(error)
+    return (data as OrderEntry[]).map((e) => ({ ...e, amount: Number(e.amount) }))
+  },
+
+  async addEntry(input: EntryInput): Promise<void> {
+    if (!supabase) {
+      const row = { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+      const list = [row, ...read<OrderEntry>(KEY_ENTRIES, seedEntries)]
+      write(KEY_ENTRIES, list)
+      syncPaid(input.order_id, list)
+      return
+    }
+    fail((await supabase.from('order_entries').insert(input)).error)
+  },
+
+  async deleteEntry(id: string): Promise<void> {
+    if (!supabase) {
+      const all = read<OrderEntry>(KEY_ENTRIES, seedEntries)
+      const list = all.filter((e) => e.id !== id)
+      write(KEY_ENTRIES, list)
+      const gone = all.find((e) => e.id === id)
+      if (gone) syncPaid(gone.order_id, list)
+      return
+    }
+    fail((await supabase.from('order_entries').delete().eq('id', id)).error)
   },
 
   /** Managers get every payment; a specialist's query returns only their own (RLS). */

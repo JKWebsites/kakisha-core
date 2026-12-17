@@ -27,6 +27,24 @@ export const useDeletePayment = () => {
   })
 }
 
+export const useEntries = () =>
+  useQuery({ queryKey: ['entries'], queryFn: repo.listEntries })
+
+/** An income entry changes the order's received total, so orders refresh too. */
+const useEntryMutation = <T,>(fn: (v: T) => Promise<void>) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ['entries'] }),
+        qc.invalidateQueries({ queryKey: ['orders'] }),
+      ]),
+  })
+}
+export const useAddEntry = () => useEntryMutation(repo.addEntry)
+export const useDeleteEntry = () => useEntryMutation(repo.deleteEntry)
+
 /** Key starts with 'orders' so every order change refreshes the report too. */
 export const useSpecialistReport = (
   start: Date,

@@ -1,0 +1,130 @@
+import { useState, type FormEvent } from 'react'
+import { useAddEntry, useDeleteEntry, useEntries } from '@/lib/hooks'
+import { t } from '@/lib/strings'
+import { formatDate, formatMoney, toIsoDate } from '@/lib/utils'
+import type { EntryKind, Order, OrderEntry } from '@/types'
+import { Button, ConfirmDialog, Input } from './ui'
+
+/** Dated money received from the client, or spent on materials, for one order. Managers only. */
+export function OrderEntries({ order, kind }: { order: Order; kind: EntryKind }) {
+  const { data: entries = [], error: loadError } = useEntries()
+  const add = useAddEntry()
+  const del = useDeleteEntry()
+  const [adding, setAdding] = useState(false)
+  const [amount, setAmount] = useState('')
+  const [date, setDate] = useState('')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const [removing, setRemoving] = useState<OrderEntry | null>(null)
+
+  const text = t.entry[kind]
+  const rows = entries.filter((e) => e.order_id === order.id && e.kind === kind)
+  const total = rows.reduce((s, e) => s + e.amount, 0)
+  const left = Math.max(0, order.price - total)
+  const over = kind === 'income' && Number(amount) > left
+
+  const open = () => {
+    // the client's full remainder by default; material prices are typed in
+    setAmount(kind === 'income' && left > 0 ? left.toFixed(2) : '')
+    setDate(toIsoDate(new Date()))
+    setNote('')
+    setError('')
+    setAdding(true)
+  }
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    add.mutate(
+      {
+        order_id: order.id,
+        kind,
+        amount: Number(amount),
+        currency: order.currency,
+        note: note.trim(),
+        paid_on: date,
+      },
+      { onSuccess: () => setAdding(false), onError: (err) => setError(err.message) },
+    )
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl border border-slate-200 p-3 text-sm">
+      <div className="flex justify-between gap-3">
+        <span className="text-slate-500">{text.total}</span>
+        <span className="font-bold">{formatMoney(total, order.currency)}</span>
+      </div>
+
+      {rows.length > 0 && (
+        <ul className="divide-y divide-slate-100 border-t border-slate-200">
+          {rows.map((x) => (
+            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <div className="min-w-0 break-words">
+                <div className="font-medium">{formatMoney(x.amount, x.currency)}</div>
+                <div className="text-xs text-slate-500">
+                  {formatDate(x.paid_on)}
+                  {x.note && ` · ${x.note}`}
+                </div>
+              </div>
+              <Button type="button" variant="secondary" onClick={() => setRemoving(x)}>
+                {t.action.delete}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {adding ? (
+        <form onSubmit={submit} className="space-y-2 border-t border-slate-200 pt-2">
+          <Input
+            type="number"
+            min="0.01"
+            step="0.01"
+            required
+            autoFocus
+            placeholder={t.payroll.amount}
+            aria-label={t.payroll.amount}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+          <Input type="date" required aria-label={t.entry.date} value={date} onChange={(e) => setDate(e.target.value)} />
+          <Input placeholder={t.payroll.note} aria-label={t.payroll.note} value={note} onChange={(e) => setNote(e.target.value)} />
+          {over && <p className="text-xs text-amber-600">{t.entry.over}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setAdding(false)}>
+              {t.action.cancel}
+            </Button>
+            <Button type="submit" disabled={add.isPending}>
+              {t.action.save}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <Button type="button" variant="secondary" onClick={open}>
+          {text.add}
+        </Button>
+      )}
+      {(error || loadError) && <p className="text-red-600">{error || loadError?.message}</p>}
+
+      {removing && (
+        <ConfirmDialog
+          title={t.payroll.removeTitle}
+          message={`${formatMoney(removing.amount, removing.currency)} · ${formatDate(removing.paid_on)} — ${t.msg.cannotUndo}`}
+          confirmLabel={t.action.delete}
+          cancelLabel={t.action.cancel}
+          danger
+          busy={del.isPending}
+          onConfirm={() =>
+            del.mutate(removing.id, {
+              onSuccess: () => setRemoving(null),
+              onError: (err) => {
+                setRemoving(null)
+                setError(err.message)
+              },
+            })
+          }
+          onCancel={() => setRemoving(null)}
+        />
+      )}
+    </div>
+  )
+}

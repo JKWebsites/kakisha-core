@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
 import { Card } from '@/components/ui'
-import { useEmployees, useOrders, usePayments } from '@/lib/hooks'
+import { useEmployees, useEntries, useOrders, usePayments } from '@/lib/hooks'
 import { salaryOwed, salaryPaid, sumAmounts } from '@/lib/salary'
 import { t } from '@/lib/strings'
 import { usePeriod } from '@/lib/usePeriod'
-import { formatMoney, orderCosts } from '@/lib/utils'
+import { formatMoney, toIsoDate } from '@/lib/utils'
 import { CURRENCIES, STATUSES } from '@/types'
 
 const STATUS_BAR: Record<string, string> = {
@@ -48,6 +48,7 @@ export default function Analytics() {
   const { data: employees = [] } = useEmployees()
   const state = usePeriod()
   const { data: payments = [] } = usePayments()
+  const { data: entries = [] } = useEntries()
 
   // Orders taken (created) within the selected period.
   const orders = useMemo(() => {
@@ -59,17 +60,32 @@ export default function Analytics() {
     })
   }, [allOrders, state.range])
 
-  // Per currency. Received: money in hand. Profit: from "to do" onwards work has started, so
-  // received minus expenses (consumables + percent salary), negative until the money covers them.
-  // Backlog orders are not started and do not count. Outstanding: still to collect.
+  // Per currency, by the date money actually moved: received from clients, spent on materials
+  // and salary. Outstanding is today's balance over all orders, whatever the period.
+  const from = toIsoDate(state.range.start)
+  const to = toIsoDate(state.range.end)
+  const moved = [...entries, ...payments.map((p) => ({ ...p, kind: 'salary' as const }))].filter(
+    (x) => x.paid_on >= from && x.paid_on <= to,
+  )
   const totals = CURRENCIES.map((c) => {
-    const rows = orders.filter((o) => o.currency === c)
-    const received = rows.reduce((s, o) => s + o.paid, 0)
-    const profit = rows
-      .filter((o) => o.status !== 'backlog')
-      .reduce((s, o) => s + o.paid - orderCosts(o).total, 0)
-    const outstanding = rows.reduce((s, o) => s + Math.max(0, o.price - o.paid), 0)
-    return { currency: c, received, profit, outstanding, used: rows.length > 0 }
+    const sum = (kind: 'income' | 'material' | 'salary') =>
+      moved.filter((x) => x.currency === c && x.kind === kind).reduce((s, x) => s + x.amount, 0)
+    const received = sum('income')
+    const materials = sum('material')
+    const salary = sum('salary')
+    const outstanding = allOrders
+      .filter((o) => o.currency === c)
+      .reduce((s, o) => s + Math.max(0, o.price - o.paid), 0)
+    return {
+      currency: c,
+      received,
+      materials,
+      salary,
+      spent: materials + salary,
+      profit: received - materials - salary,
+      outstanding,
+      used: received + materials + salary + outstanding > 0,
+    }
   }).filter((x) => x.used)
 
   const owedBy = employees
@@ -127,11 +143,12 @@ export default function Analytics() {
       <div className="grid grid-cols-2 gap-3">
         {(
           [
-            { key: 'received', label: t.analytics.received, tone: '' },
-            { key: 'profit', label: t.analytics.profit, tone: 'text-emerald-600' },
-            { key: 'outstanding', label: t.analytics.outstanding, tone: 'text-amber-600' },
+            { key: 'received', label: t.analytics.received, tone: '', hint: t.analytics.receivedHint },
+            { key: 'spent', label: t.analytics.spent, tone: '', hint: '' },
+            { key: 'profit', label: t.analytics.profit, tone: 'text-emerald-600', hint: t.analytics.profitHint },
+            { key: 'outstanding', label: t.analytics.outstanding, tone: 'text-amber-600', hint: t.analytics.outstandingHint },
           ] as const
-        ).map(({ key, label, tone }) => (
+        ).map(({ key, label, tone, hint }) => (
           <Card key={key} className="col-span-2 sm:col-span-1">
             <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{label}</div>
             {totals.length === 0 ? (
@@ -144,10 +161,19 @@ export default function Analytics() {
                     className={`text-xl font-bold break-words sm:text-2xl ${x[key] < 0 ? 'text-red-600' : tone}`}
                   >
                     {formatMoney(x[key], x.currency)}
+                    {key === 'spent' && (
+                      <div className="text-xs font-normal text-slate-500">
+                        {t.analytics.spentParts(
+                          formatMoney(x.materials, x.currency),
+                          formatMoney(x.salary, x.currency),
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
             )}
+            {key !== 'spent' && <div className="mt-1 text-xs text-slate-400">{hint}</div>}
           </Card>
         ))}
         <Card className="col-span-2 sm:col-span-1">

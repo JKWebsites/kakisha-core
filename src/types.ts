@@ -33,7 +33,8 @@ export interface Order {
   started_at: string | null
 }
 
-export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'started_at'>
+/** paid is not typed in: it is the sum of the order's income entries. */
+export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'started_at' | 'paid'>
 
 export type SalaryType = 'fixed' | 'percent'
 
@@ -50,6 +51,22 @@ export interface SalaryPayment {
 }
 
 export type PaymentInput = Omit<SalaryPayment, 'id' | 'created_at'>
+
+export type EntryKind = 'income' | 'material'
+
+/** Dated money movement of an order: received from the client, or spent on materials. */
+export interface OrderEntry {
+  id: string
+  order_id: string
+  kind: EntryKind
+  amount: number
+  currency: Currency
+  note: string
+  paid_on: string
+  created_at: string
+}
+
+export type EntryInput = Omit<OrderEntry, 'id' | 'created_at'>
 
 /** Specialist's own analytics. The team part carries order counts only (no money). */
 export interface SpecialistReport {

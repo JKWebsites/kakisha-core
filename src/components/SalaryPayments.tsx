@@ -16,6 +16,7 @@ export function SalaryPayments({ order }: { order: Order }) {
   const [adding, setAdding] = useState(false)
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
+  const [date, setDate] = useState('')
   const [error, setError] = useState('')
   const [removing, setRemoving] = useState<SalaryPayment | null>(null)
 
@@ -42,7 +43,7 @@ export function SalaryPayments({ order }: { order: Order }) {
         amount: Number(amount),
         currency: order.currency,
         note: note.trim(),
-        paid_on: toIsoDate(new Date()),
+        paid_on: date,
       },
       {
         onSuccess: () => {
@@ -106,6 +107,7 @@ export function SalaryPayments({ order }: { order: Order }) {
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
+            <Input type="date" required aria-label={t.entry.date} value={date} onChange={(e) => setDate(e.target.value)} />
             <Input placeholder={t.payroll.note} aria-label={t.payroll.note} value={note} onChange={(e) => setNote(e.target.value)} />
             {over && <p className="text-xs text-amber-600">{t.payroll.over}</p>}
             <div className="flex flex-wrap justify-end gap-2">
@@ -124,6 +126,7 @@ export function SalaryPayments({ order }: { order: Order }) {
             onClick={() => {
               // full remainder by default; lower it for an advance
               setAmount(left > 0 ? left.toFixed(2) : '')
+              setDate(toIsoDate(new Date()))
               setAdding(true)
             }}
           >
