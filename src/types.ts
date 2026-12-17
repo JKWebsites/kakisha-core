@@ -18,6 +18,7 @@ export interface Order {
   description: string
   price: number
   expenses: number // consumables, same currency as price
+  paid: number // money already received, same currency as price
   /** Percent of price paid to the assignee, locked in when assigned (0 = none). */
   salary_percent: number
   currency: Currency

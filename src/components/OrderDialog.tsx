@@ -29,6 +29,7 @@ const empty: OrderInput = {
   description: '',
   price: 0,
   expenses: 0,
+  paid: 0,
   salary_percent: 0,
   currency: 'GEL',
   deadline: null,
@@ -49,11 +50,13 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** Price, consumables, salary (percent agreements only), total expenses and profit. */
 function CostBreakdown({
   price,
+  paid,
   expenses,
   currency,
   salaryPercent,
 }: {
   price: number
+  paid: number
   expenses: number
   currency: Currency
   salaryPercent: number
@@ -65,6 +68,14 @@ function CostBreakdown({
       <div className="flex justify-between gap-3">
         <span className="text-slate-500">{t.field.price}</span>
         <span className="font-medium">{money(price)}</span>
+      </div>
+      <div className="flex justify-between gap-3">
+        <span className="text-slate-500">{t.field.paid}</span>
+        <span className="font-medium text-emerald-600">{money(paid)}</span>
+      </div>
+      <div className="flex justify-between gap-3 border-b border-slate-200 pb-2">
+        <span className="text-slate-500">{t.field.remaining}</span>
+        <span className={cn('font-medium', price > paid && 'text-amber-600')}>{money(Math.max(0, price - paid))}</span>
       </div>
       <div className="flex justify-between gap-3">
         <span className="text-slate-500">{t.field.expenses}</span>
@@ -130,6 +141,7 @@ export function OrderDialog({
       description: form.description,
       price: form.price,
       expenses: form.expenses,
+      paid: form.paid,
       salary_percent: lockedPercent,
       currency: form.currency,
       deadline: form.deadline,
@@ -173,6 +185,7 @@ export function OrderDialog({
           {isManager && (
             <CostBreakdown
               price={order.price}
+              paid={order.paid}
               expenses={order.expenses}
               currency={order.currency}
               salaryPercent={order.salary_percent}
@@ -253,6 +266,17 @@ export function OrderDialog({
                 </Field>
               </div>
             </div>
+            <Field label={t.field.paid}>
+              <Input
+                type="number"
+                min={0}
+                max={form.price}
+                step="0.01"
+                required
+                value={form.paid}
+                onChange={(e) => set('paid', Number(e.target.value))}
+              />
+            </Field>
             <Field label={t.field.expenses}>
               <Input
                 type="number"
@@ -265,6 +289,7 @@ export function OrderDialog({
             </Field>
             <CostBreakdown
               price={form.price}
+              paid={form.paid}
               expenses={form.expenses}
               currency={form.currency}
               salaryPercent={lockedPercent}

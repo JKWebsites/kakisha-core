@@ -58,6 +58,7 @@ const normalize = (r: Order): Order => ({
   ...r,
   price: Number(r.price),
   expenses: Number(r.expenses ?? 0),
+  paid: Number(r.paid ?? 0),
   salary_percent: Number(r.salary_percent ?? 0),
   shipped_at: r.shipped_at ?? null,
   started_at: r.started_at ?? null,
