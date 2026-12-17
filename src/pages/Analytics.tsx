@@ -57,13 +57,15 @@ export default function Analytics() {
     })
   }, [allOrders, state.range])
 
-  // Per currency. Received: money in hand. Profit: only what each order has received above its
-  // expenses (consumables + percent salary), so an advance that just covers materials earns nothing.
-  // Outstanding: still to collect.
+  // Per currency. Received: money in hand. Profit: from "to do" onwards work has started, so
+  // received minus expenses (consumables + percent salary), negative until the money covers them.
+  // Backlog orders are not started and do not count. Outstanding: still to collect.
   const totals = CURRENCIES.map((c) => {
     const rows = orders.filter((o) => o.currency === c)
     const received = rows.reduce((s, o) => s + o.paid, 0)
-    const profit = rows.reduce((s, o) => s + Math.max(0, o.paid - orderCosts(o).total), 0)
+    const profit = rows
+      .filter((o) => o.status !== 'backlog')
+      .reduce((s, o) => s + o.paid - orderCosts(o).total, 0)
     const outstanding = rows.reduce((s, o) => s + Math.max(0, o.price - o.paid), 0)
     return { currency: c, received, profit, outstanding, used: rows.length > 0 }
   }).filter((x) => x.used)
@@ -122,7 +124,10 @@ export default function Analytics() {
             ) : (
               <div className="space-y-0.5">
                 {totals.map((x) => (
-                  <div key={x.currency} className={`text-xl font-bold break-words sm:text-2xl ${tone}`}>
+                  <div
+                    key={x.currency}
+                    className={`text-xl font-bold break-words sm:text-2xl ${x[key] < 0 ? 'text-red-600' : tone}`}
+                  >
                     {formatMoney(x[key], x.currency)}
                   </div>
                 ))}
