@@ -143,8 +143,9 @@ export function SalaryPayments({ order }: { order: Order }) {
             type="button"
             variant="secondary"
             onClick={() => {
-              // full remainder by default; lower it for an advance
-              setAmount(left > 0 ? left.toFixed(2) : '')
+              setAmount('')
+              setNote('')
+              setError('')
               setDate(toIsoDate(new Date()))
               setAdding(true)
             }}

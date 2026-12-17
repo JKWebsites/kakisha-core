@@ -24,8 +24,7 @@ export function OrderEntries({ order, kind }: { order: Order; kind: EntryKind })
   const over = kind === 'income' && Number(amount) > left
 
   const open = () => {
-    // the client's full remainder by default; material prices are typed in
-    setAmount(kind === 'income' && left > 0 ? left.toFixed(2) : '')
+    setAmount('')
     setDate(toIsoDate(new Date()))
     setNote('')
     setError('')
