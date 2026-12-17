@@ -23,7 +23,7 @@ import {
 import { StatusBadge } from './OrderCard'
 import { OrderEntries } from './OrderEntries'
 import { SalaryPayments } from './SalaryPayments'
-import { Button, ConfirmDialog, Field, Input, Modal, ModalFooter, Select, Textarea } from './ui'
+import { Button, ConfirmDialog, Field, Input, Modal, ModalFooter, NumberInput, Select, Textarea } from './ui'
 
 const empty: OrderInput = {
   name: '',
@@ -264,13 +264,11 @@ export function OrderDialog({
             <div className="flex flex-wrap gap-3">
               <div className="min-w-[8rem] flex-[2]">
                 <Field label={t.field.price}>
-                  <Input
-                    type="number"
+                  <NumberInput
                     min={0}
                     step="0.01"
-                    required
                     value={form.price}
-                    onChange={(e) => set('price', Number(e.target.value))}
+                    onValue={(v) => set('price', v)}
                   />
                 </Field>
               </div>
@@ -285,13 +283,11 @@ export function OrderDialog({
               </div>
             </div>
             <Field label={t.field.expenses}>
-              <Input
-                type="number"
+              <NumberInput
                 min={0}
                 step="0.01"
-                required
                 value={form.expenses}
-                onChange={(e) => set('expenses', Number(e.target.value))}
+                onValue={(v) => set('expenses', v)}
               />
             </Field>
             <CostBreakdown

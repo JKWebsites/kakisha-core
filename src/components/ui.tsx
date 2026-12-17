@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -101,6 +102,32 @@ export function ModalFooter({ className, ...p }: React.HTMLAttributes<HTMLDivEle
         className,
       )}
       {...p}
+    />
+  )
+}
+
+/** Number field that starts empty instead of holding a "0" to delete; empty counts as 0. */
+export function NumberInput({
+  value,
+  onValue,
+  ...p
+}: Omit<React.ComponentProps<typeof Input>, 'value' | 'onChange' | 'type'> & {
+  value: number
+  onValue: (value: number) => void
+}) {
+  // the typed text is kept as is, so "0.5" can be typed
+  const [text, setText] = useState(value ? String(value) : '')
+  return (
+    <Input
+      type="number"
+      inputMode="decimal"
+      placeholder="0"
+      {...p}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value)
+        onValue(Number(e.target.value))
+      }}
     />
   )
 }

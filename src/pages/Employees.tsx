@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Button, Card, Field, Input, Modal, ModalFooter, Select } from '@/components/ui'
+import { Button, Card, Field, Input, NumberInput, Modal, ModalFooter, Select } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
 import { useEmployees, useSaveEmployee } from '@/lib/hooks'
 import { t } from '@/lib/strings'
@@ -65,14 +65,12 @@ function EmployeeDialog({
             </Select>
           </Field>
           <Field label={form.salary_type === 'percent' ? t.salary.percentValue : t.salary.fixedValue}>
-            <Input
-              type="number"
+            <NumberInput
               min={0}
               max={form.salary_type === 'percent' ? 100 : undefined}
               step="0.01"
-              required
               value={form.salary_value}
-              onChange={(e) => setForm({ ...form, salary_value: Number(e.target.value) })}
+              onValue={(v) => setForm({ ...form, salary_value: v })}
             />
           </Field>
           {form.salary_type === 'percent' && (
