@@ -57,16 +57,15 @@ export default function Analytics() {
     })
   }, [allOrders, state.range])
 
-  // Per currency: turnover = sum of prices, profit = turnover minus all order expenses
-  // (consumables + percent-based salary of the assignee).
+  // Per currency. Received: money in hand. Profit: only what each order has received above its
+  // expenses (consumables + percent salary), so an advance that just covers materials earns nothing.
+  // Outstanding: still to collect.
   const totals = CURRENCIES.map((c) => {
     const rows = orders.filter((o) => o.currency === c)
-    const turnover = rows.reduce((s, o) => s + o.price, 0)
-    const expenses = rows.reduce((s, o) => s + orderCosts(o).total, 0)
-    // Turnover splits into what is already in hand and what is still to collect.
     const received = rows.reduce((s, o) => s + o.paid, 0)
+    const profit = rows.reduce((s, o) => s + Math.max(0, o.paid - orderCosts(o).total), 0)
     const outstanding = rows.reduce((s, o) => s + Math.max(0, o.price - o.paid), 0)
-    return { currency: c, turnover, received, outstanding, profit: turnover - expenses, used: rows.length > 0 }
+    return { currency: c, received, profit, outstanding, used: rows.length > 0 }
   }).filter((x) => x.used)
 
   const statusRows = STATUSES.map((s) => ({
@@ -109,40 +108,10 @@ export default function Analytics() {
       <CustomRange state={state} />
 
       <div className="grid grid-cols-2 gap-3">
-        <Card className="col-span-2 sm:col-span-1">
-          <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.analytics.turnover}</div>
-          {totals.length === 0 ? (
-            <div className="text-2xl font-bold">—</div>
-          ) : (
-            <div className="space-y-0.5">
-              {totals.map((x) => (
-                <div key={x.currency} className="text-xl font-bold break-words sm:text-2xl">
-                  {formatMoney(x.turnover, x.currency)}
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-        <Card className="col-span-2 sm:col-span-1">
-          <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.analytics.profit}</div>
-          {totals.length === 0 ? (
-            <div className="text-2xl font-bold">—</div>
-          ) : (
-            <div className="space-y-0.5">
-              {totals.map((x) => (
-                <div
-                  key={x.currency}
-                  className={`text-xl font-bold sm:text-2xl ${x.profit < 0 ? 'text-red-600' : 'text-emerald-600'}`}
-                >
-                  {formatMoney(x.profit, x.currency)}
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
         {(
           [
-            { key: 'received', label: t.analytics.received, tone: 'text-emerald-600' },
+            { key: 'received', label: t.analytics.received, tone: '' },
+            { key: 'profit', label: t.analytics.profit, tone: 'text-emerald-600' },
             { key: 'outstanding', label: t.analytics.outstanding, tone: 'text-amber-600' },
           ] as const
         ).map(({ key, label, tone }) => (
@@ -161,7 +130,7 @@ export default function Analytics() {
             )}
           </Card>
         ))}
-        <Card className="col-span-2">
+        <Card className="col-span-2 sm:col-span-1">
           <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.analytics.orders}</div>
           <div className="text-2xl font-bold">{orders.length}</div>
         </Card>
