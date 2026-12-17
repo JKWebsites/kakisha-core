@@ -118,7 +118,15 @@ export function SalaryPayments({ order }: { order: Order }) {
             </div>
           </form>
         ) : (
-          <Button type="button" variant="secondary" onClick={() => setAdding(true)}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              // full remainder by default; lower it for an advance
+              setAmount(left > 0 ? left.toFixed(2) : '')
+              setAdding(true)
+            }}
+          >
             {t.payroll.add}
           </Button>
         ))}
