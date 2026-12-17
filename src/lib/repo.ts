@@ -92,6 +92,7 @@ const normalize = (r: Order): Order => ({
   expenses: Number(r.expenses ?? 0),
   paid: Number(r.paid ?? 0),
   salary_percent: Number(r.salary_percent ?? 0),
+  salary_final: r.salary_final == null ? null : Number(r.salary_final),
   shipped_at: r.shipped_at ?? null,
   started_at: r.started_at ?? null,
   description: r.description ?? '',
@@ -116,13 +117,21 @@ export const repo = {
         write(
           KEY_ORDERS,
           list.map((o) =>
-            o.id === id ? { ...o, ...input, ...stamps(o, input.status) } : o,
+            o.id === id
+              ? {
+                  ...o,
+                  ...input,
+                  salary_final: input.assigned_to === o.assigned_to ? o.salary_final : null,
+                  ...stamps(o, input.status),
+                }
+              : o,
           ),
         )
       } else {
         const created: Order = {
           ...input,
           paid: 0,
+          salary_final: null,
           id: crypto.randomUUID(),
           created_at: new Date().toISOString(),
           ...stamps(undefined, input.status),
@@ -135,6 +144,16 @@ export const repo = {
       ? supabase.from('orders').update(input).eq('id', id)
       : supabase.from('orders').insert(input)
     fail((await q).error)
+  },
+
+  /** Closes an order's salary at the agreed amount; null reopens it. */
+  async setSalaryFinal(id: string, amount: number | null): Promise<void> {
+    if (!supabase) {
+      const list = read<Order>(KEY_ORDERS, seedOrders)
+      write(KEY_ORDERS, list.map((o) => (o.id === id ? { ...o, salary_final: amount } : o)))
+      return
+    }
+    fail((await supabase.from('orders').update({ salary_final: amount }).eq('id', id)).error)
   },
 
   async setStatus(id: string, status: Order['status']): Promise<void> {

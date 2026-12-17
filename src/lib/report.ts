@@ -1,13 +1,13 @@
 import type { Currency, Employee, Order, SpecialistReport } from '@/types'
 import { CURRENCIES } from '@/types'
-import { daysUntil } from './utils'
+import { daysUntil, orderCosts } from './utils'
 
 const byCurrency = (rows: Order[]): { currency: Currency; amount: number }[] =>
   CURRENCIES.map((currency) => ({
     currency,
     amount: rows
       .filter((o) => o.currency === currency)
-      .reduce((s, o) => s + (o.price * o.salary_percent) / 100, 0),
+      .reduce((s, o) => s + orderCosts(o).salary, 0),
   })).filter((x) => x.amount > 0)
 
 /**

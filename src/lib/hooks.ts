@@ -75,6 +75,14 @@ export const useDeleteOrder = () => {
   })
 }
 
+export const useSetSalaryFinal = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, amount }: { id: string; amount: number | null }) => repo.setSalaryFinal(id, amount),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
+  })
+}
+
 /** Optimistic status change so kanban drops feel instant. */
 export const useSetStatus = () => {
   const qc = useQueryClient()

@@ -21,6 +21,8 @@ export interface Order {
   paid: number // money already received, same currency as price
   /** Percent of price paid to the assignee, locked in when assigned (0 = none). */
   salary_percent: number
+  /** Agreed final salary once "closed"; null = price x salary_percent. */
+  salary_final: number | null
   currency: Currency
   deadline: string | null // YYYY-MM-DD
   status: Status
@@ -34,7 +36,7 @@ export interface Order {
 }
 
 /** paid is not typed in: it is the sum of the order's income entries. */
-export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'started_at' | 'paid'>
+export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'started_at' | 'paid' | 'salary_final'>
 
 export type SalaryType = 'fixed' | 'percent'
 

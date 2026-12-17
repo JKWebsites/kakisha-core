@@ -125,6 +125,10 @@ export const t = {
     received: 'მიღებული ხელფასი',
     receivedHint: 'არჩეულ პერიოდში მიღებული',
     due: 'მისაღები ხელფასი',
+    close: 'ხელფასის დახურვა',
+    closeMessage: (rest: string) => `დარჩენილი ${rest} აღარ გაიცემა.`,
+    closed: (byPercent: string) => `ხელფასი დახურულია (პროცენტით: ${byPercent})`,
+    reopen: 'ხელფასის აღდგენა',
   },
   entry: {
     date: 'თარიღი',

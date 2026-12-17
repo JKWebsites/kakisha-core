@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '@/lib/auth'
-import { useAddPayment, useDeletePayment, useEmployees, usePayments } from '@/lib/hooks'
+import { useAddPayment, useDeletePayment, useEmployees, usePayments, useSetSalaryFinal } from '@/lib/hooks'
 import { t } from '@/lib/strings'
 import { cn, formatDate, formatMoney, orderCosts, toIsoDate } from '@/lib/utils'
 import type { Order, SalaryPayment } from '@/types'
@@ -13,6 +13,8 @@ export function SalaryPayments({ order }: { order: Order }) {
   const { data: employees = [] } = useEmployees()
   const add = useAddPayment()
   const del = useDeletePayment()
+  const setFinal = useSetSalaryFinal()
+  const [closing, setClosing] = useState(false)
   const [adding, setAdding] = useState(false)
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
@@ -31,6 +33,14 @@ export function SalaryPayments({ order }: { order: Order }) {
   const left = Math.max(0, salary - paid)
   const money = (v: number) => formatMoney(v, order.currency)
   const over = Number(amount) > left
+  const closed = order.salary_final !== null
+  const saveFinal = (value: number | null) => {
+    setError('')
+    setFinal.mutate(
+      { id: order.id, amount: value },
+      { onSettled: () => setClosing(false), onError: (err) => setError(err.message) },
+    )
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -70,6 +80,15 @@ export function SalaryPayments({ order }: { order: Order }) {
         <span className="text-slate-500">{t.payroll.left}</span>
         <span className={cn('font-bold', left > 0 && 'text-amber-600')}>{money(left)}</span>
       </div>
+
+      {isManager && closed && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span>{t.payroll.closed(money((order.price * order.salary_percent) / 100))}</span>
+          <Button type="button" variant="secondary" disabled={setFinal.isPending} onClick={() => saveFinal(null)}>
+            {t.payroll.reopen}
+          </Button>
+        </div>
+      )}
 
       {rows.length > 0 && (
         <ul className="divide-y divide-slate-100 border-t border-slate-200">
@@ -133,7 +152,24 @@ export function SalaryPayments({ order }: { order: Order }) {
             {t.payroll.add}
           </Button>
         ))}
+      {isManager && !adding && paid > 0 && left > 0.005 && (
+        <Button type="button" variant="secondary" className="ml-2" onClick={() => setClosing(true)}>
+          {t.payroll.close}
+        </Button>
+      )}
       {(error || loadError) && <p className="text-red-600">{error || loadError?.message}</p>}
+
+      {closing && (
+        <ConfirmDialog
+          title={t.payroll.close}
+          message={t.payroll.closeMessage(money(left))}
+          confirmLabel={t.payroll.close}
+          cancelLabel={t.action.cancel}
+          busy={setFinal.isPending}
+          onConfirm={() => saveFinal(Math.round(paid * 100) / 100)}
+          onCancel={() => setClosing(false)}
+        />
+      )}
 
       {removing && (
         <ConfirmDialog

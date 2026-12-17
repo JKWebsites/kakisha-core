@@ -17,6 +17,7 @@ const o = (
   expenses: 0,
   paid: 0,
   salary_percent: 0,
+  salary_final: null,
   shipped_at: null,
   started_at: null,
   currency: 'GEL',

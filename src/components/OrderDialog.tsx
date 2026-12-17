@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '@/lib/auth'
-import { useDeleteOrder, useEmployees, useEntries, useSaveOrder } from '@/lib/hooks'
+import { useDeleteOrder, useEmployees, useEntries, useOrders, useSaveOrder } from '@/lib/hooks'
 import { t } from '@/lib/strings'
 import {
   cn,
@@ -55,14 +55,16 @@ function CostBreakdown({
   expenses,
   currency,
   salaryPercent,
+  salaryFinal,
 }: {
   price: number
   paid: number
   expenses: number
   currency: Currency
   salaryPercent: number
+  salaryFinal: number | null
 }) {
-  const c = orderCosts({ price, expenses, salary_percent: salaryPercent })
+  const c = orderCosts({ price, expenses, salary_percent: salaryPercent, salary_final: salaryFinal })
   const money = (v: number) => formatMoney(v, currency)
   return (
     <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
@@ -127,6 +129,9 @@ export function OrderDialog({
   const received = entries
     .filter((x) => x.order_id === order?.id && x.kind === 'income')
     .reduce((s, x) => s + x.amount, 0)
+
+  const { data: orders = [] } = useOrders()
+  const live = orders.find((o) => o.id === order?.id) ?? order
 
   const set = <K extends keyof OrderInput>(key: K, value: OrderInput[K]) =>
     setForm((f) => ({ ...f, [key]: value }))
@@ -194,6 +199,7 @@ export function OrderDialog({
               expenses={order.expenses}
               currency={order.currency}
               salaryPercent={order.salary_percent}
+              salaryFinal={live?.salary_final ?? null}
             />
           )}
           {isManager && (
@@ -202,7 +208,7 @@ export function OrderDialog({
               <OrderEntries order={order} kind="material" />
             </>
           )}
-          <SalaryPayments order={order} />
+          <SalaryPayments order={live ?? order} />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
             <Row label={t.field.deadline}>
               {order.deadline && (
@@ -294,6 +300,7 @@ export function OrderDialog({
               expenses={form.expenses}
               currency={form.currency}
               salaryPercent={lockedPercent}
+              salaryFinal={assigneeChanged ? null : (live?.salary_final ?? null)}
             />
           </>
         )}

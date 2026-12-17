@@ -22,9 +22,9 @@ export const percentFor = (e?: Pick<Employee, 'salary_type' | 'salary_value'> | 
  * so later changes to an employee's agreement don't rewrite past orders.
  */
 export const orderCosts = (
-  order: Pick<Order, 'price' | 'expenses' | 'salary_percent'>,
+  order: Pick<Order, 'price' | 'expenses' | 'salary_percent' | 'salary_final'>,
 ) => {
-  const salary = (order.price * order.salary_percent) / 100
+  const salary = order.salary_final ?? (order.price * order.salary_percent) / 100
   const total = order.expenses + salary
   return {
     consumables: order.expenses,
