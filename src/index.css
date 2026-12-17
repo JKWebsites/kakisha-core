@@ -10,6 +10,12 @@ body,
   min-height: 100%;
 }
 
+/* Our own pull-to-refresh replaces the browser's page reload. */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
 body {
   background: #f8fafc;
   color: #0f172a;

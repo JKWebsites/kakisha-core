@@ -6,6 +6,7 @@ import { isProduction } from '@/lib/env'
 import { t } from '@/lib/strings'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
+import { PullToRefresh } from './PullToRefresh'
 import { ViewAsSwitcher } from './ViewAsSwitcher'
 
 export function Layout() {
@@ -37,6 +38,7 @@ export function Layout() {
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
+      <PullToRefresh />
       {/* On short / zoomed-in screens the sidebar pins to the viewport and scrolls by itself, so the
           user block and logout stay reachable. Taller screens keep the original layout. */}
       <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-4 md:flex [@media(max-height:760px)]:sticky [@media(max-height:760px)]:top-0 [@media(max-height:760px)]:h-dvh [@media(max-height:760px)]:self-start [@media(max-height:760px)]:overflow-y-auto">
