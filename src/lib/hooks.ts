@@ -8,6 +8,25 @@ export const useOrders = () =>
 export const useEmployees = () =>
   useQuery({ queryKey: ['employees'], queryFn: repo.listEmployees })
 
+export const usePayments = () =>
+  useQuery({ queryKey: ['payments'], queryFn: repo.listPayments })
+
+export const useAddPayment = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: repo.addPayment,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['payments'] }),
+  })
+}
+
+export const useDeletePayment = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: repo.deletePayment,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['payments'] }),
+  })
+}
+
 /** Key starts with 'orders' so every order change refreshes the report too. */
 export const useSpecialistReport = (
   start: Date,

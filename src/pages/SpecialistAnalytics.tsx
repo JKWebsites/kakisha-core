@@ -1,7 +1,8 @@
 import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
 import { Card } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
-import { useSpecialistReport } from '@/lib/hooks'
+import { useOrders, usePayments, useSpecialistReport } from '@/lib/hooks'
+import { salaryOwed, salaryPaid } from '@/lib/salary'
 import { t } from '@/lib/strings'
 import { usePeriod } from '@/lib/usePeriod'
 import { cn, formatMoney } from '@/lib/utils'
@@ -68,6 +69,10 @@ export default function SpecialistAnalytics() {
     local,
   )
 
+  const { data: orders = [] } = useOrders()
+  const { data: allPayments = [] } = usePayments()
+  const myPayments = allPayments.filter((p) => p.employee_id === effectiveUserId)
+
   const me = report?.team.find((m) => m.id === effectiveUserId)
   const total = me?.total ?? 0
   const done = me?.done ?? 0
@@ -131,6 +136,18 @@ export default function SpecialistAnalytics() {
                   hint={t.mine.pendingHint}
                   rows={report.pending}
                   tone="text-slate-700"
+                />
+                <Money
+                  title={t.payroll.received}
+                  hint={t.payroll.receivedHint}
+                  rows={salaryPaid(myPayments, state.range.start, state.range.end)}
+                  tone="text-emerald-600"
+                />
+                <Money
+                  title={t.payroll.due}
+                  hint={t.payroll.owedHint}
+                  rows={salaryOwed(orders, myPayments, effectiveUserId)}
+                  tone="text-amber-600"
                 />
                 {a?.type === 'percent' && (
                   <div className="col-span-2 text-xs text-slate-500">

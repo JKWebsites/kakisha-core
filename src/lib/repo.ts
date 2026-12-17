@@ -2,7 +2,9 @@ import type {
   Employee,
   Order,
   OrderInput,
+  PaymentInput,
   Role,
+  SalaryPayment,
   SalaryType,
   SpecialistReport,
 } from '@/types'
@@ -10,9 +12,12 @@ import { buildSpecialistReport } from './report'
 import { percentFor } from './utils'
 import { seedEmployees, seedOrders } from './mock'
 import { supabase } from './supabase'
+import { t } from './strings'
 
 const KEY_ORDERS = 'kakisha.orders'
 const KEY_EMPLOYEES = 'kakisha.employees'
+const KEY_PAYMENTS = 'kakisha.payments'
+const noPayments = (): SalaryPayment[] => []
 
 const read = <T>(key: string, seed: () => T[]): T[] => {
   try {
@@ -141,13 +146,50 @@ export const repo = {
 
   async deleteOrder(id: string): Promise<void> {
     if (!supabase) {
+      // same rule as the database: recorded money blocks deletion
+      if (read<SalaryPayment>(KEY_PAYMENTS, noPayments).some((p) => p.order_id === id)) {
+        throw new Error(t.payroll.blocksDelete)
+      }
       write(
         KEY_ORDERS,
         read<Order>(KEY_ORDERS, seedOrders).filter((o) => o.id !== id),
       )
       return
     }
-    fail((await supabase.from('orders').delete().eq('id', id)).error)
+    const { error } = await supabase.from('orders').delete().eq('id', id)
+    if (error?.code === '23503') throw new Error(t.payroll.blocksDelete)
+    fail(error)
+  },
+
+  /** Managers get every payment; a specialist's query returns only their own (RLS). */
+  async listPayments(): Promise<SalaryPayment[]> {
+    if (!supabase) return read<SalaryPayment>(KEY_PAYMENTS, noPayments)
+    const { data, error } = await supabase
+      .from('salary_payments')
+      .select('*')
+      .order('created_at', { ascending: false })
+    fail(error)
+    return (data as SalaryPayment[]).map((p) => ({ ...p, amount: Number(p.amount) }))
+  },
+
+  async addPayment(input: PaymentInput): Promise<void> {
+    if (!supabase) {
+      const row = { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+      write(KEY_PAYMENTS, [row, ...read<SalaryPayment>(KEY_PAYMENTS, noPayments)])
+      return
+    }
+    fail((await supabase.from('salary_payments').insert(input)).error)
+  },
+
+  async deletePayment(id: string): Promise<void> {
+    if (!supabase) {
+      write(
+        KEY_PAYMENTS,
+        read<SalaryPayment>(KEY_PAYMENTS, noPayments).filter((p) => p.id !== id),
+      )
+      return
+    }
+    fail((await supabase.from('salary_payments').delete().eq('id', id)).error)
   },
 
   async listEmployees(): Promise<Employee[]> {

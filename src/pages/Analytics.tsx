@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
 import { Card } from '@/components/ui'
-import { useEmployees, useOrders } from '@/lib/hooks'
+import { useEmployees, useOrders, usePayments } from '@/lib/hooks'
+import { salaryOwed, salaryPaid, sumAmounts } from '@/lib/salary'
 import { t } from '@/lib/strings'
 import { usePeriod } from '@/lib/usePeriod'
 import { formatMoney, orderCosts } from '@/lib/utils'
@@ -46,6 +47,7 @@ export default function Analytics() {
   const { data: allOrders = [] } = useOrders()
   const { data: employees = [] } = useEmployees()
   const state = usePeriod()
+  const { data: payments = [] } = usePayments()
 
   // Orders taken (created) within the selected period.
   const orders = useMemo(() => {
@@ -69,6 +71,19 @@ export default function Analytics() {
     const outstanding = rows.reduce((s, o) => s + Math.max(0, o.price - o.paid), 0)
     return { currency: c, received, profit, outstanding, used: rows.length > 0 }
   }).filter((x) => x.used)
+
+  const owedBy = employees
+    .map((e) => ({ id: e.id, name: e.full_name, rows: salaryOwed(allOrders, payments, e.id) }))
+    .filter((x) => x.rows.length > 0)
+  const salaryCards = [
+    {
+      title: t.payroll.given,
+      hint: t.payroll.givenHint,
+      rows: salaryPaid(payments, state.range.start, state.range.end),
+      people: [] as typeof owedBy,
+    },
+    { title: t.payroll.owed, hint: t.payroll.owedHint, rows: sumAmounts(owedBy.flatMap((x) => x.rows)), people: owedBy },
+  ]
 
   const statusRows = STATUSES.map((s) => ({
     key: s,
@@ -139,6 +154,33 @@ export default function Analytics() {
           <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.analytics.orders}</div>
           <div className="text-2xl font-bold">{orders.length}</div>
         </Card>
+        {salaryCards.map((card) => (
+          <Card key={card.title} className="col-span-2 sm:col-span-1">
+            <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{card.title}</div>
+            {card.rows.length === 0 ? (
+              <div className="text-2xl font-bold">—</div>
+            ) : (
+              card.rows.map((x) => (
+                <div key={x.currency} className="text-xl font-bold break-words sm:text-2xl">
+                  {formatMoney(x.amount, x.currency)}
+                </div>
+              ))
+            )}
+            {card.people.length > 0 && (
+              <ul className="mt-2 space-y-1 border-t border-slate-100 pt-2 text-sm">
+                {card.people.map((person) => (
+                  <li key={person.id} className="flex flex-wrap justify-between gap-x-3">
+                    <span className="break-words text-slate-600">{person.name}</span>
+                    <span className="font-semibold tabular-nums">
+                      {person.rows.map((x) => formatMoney(x.amount, x.currency)).join(' · ')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-1 text-xs text-slate-400">{card.hint}</div>
+          </Card>
+        ))}
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

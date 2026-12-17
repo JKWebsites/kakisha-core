@@ -37,6 +37,20 @@ export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'start
 
 export type SalaryType = 'fixed' | 'percent'
 
+/** Salary actually handed to a worker for an order: an advance or the settlement. */
+export interface SalaryPayment {
+  id: string
+  order_id: string
+  employee_id: string
+  amount: number
+  currency: Currency
+  note: string
+  paid_on: string
+  created_at: string
+}
+
+export type PaymentInput = Omit<SalaryPayment, 'id' | 'created_at'>
+
 /** Specialist's own analytics. The team part carries order counts only (no money). */
 export interface SpecialistReport {
   team: { id: string; name: string; total: number; done: number }[]

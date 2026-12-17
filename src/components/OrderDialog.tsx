@@ -21,6 +21,7 @@ import {
   type Status,
 } from '@/types'
 import { StatusBadge } from './OrderCard'
+import { SalaryPayments } from './SalaryPayments'
 import { Button, ConfirmDialog, Field, Input, Modal, ModalFooter, Select, Textarea } from './ui'
 
 const empty: OrderInput = {
@@ -191,6 +192,7 @@ export function OrderDialog({
               salaryPercent={order.salary_percent}
             />
           )}
+          <SalaryPayments order={order} />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
             <Row label={t.field.deadline}>
               {order.deadline && (
