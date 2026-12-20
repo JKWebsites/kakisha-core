@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
   }
 
   const [{ data: orders }, { data: bosses }, { data: tokens }] = await Promise.all([
-    db.from('orders').select('id, name, deadline, assigned_to').neq('status', 'shipped').not('deadline', 'is', null),
+    db.from('orders').select('id, name, deadline, assigned_to').not('status', 'in', '(shipped,cancelled,problem)').not('deadline', 'is', null),
     db.from('profiles').select('id').in('role', ['manager', 'developer']),
     db.from('push_tokens').select('token, user_id'),
   ])

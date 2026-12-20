@@ -14,8 +14,10 @@ import {
   toIsoDate,
 } from '@/lib/utils'
 import {
+  BOARD_STATUSES,
   CURRENCIES,
   STATUSES,
+  isDead,
   type Currency,
   type Order,
   type OrderInput,
@@ -23,6 +25,7 @@ import {
 } from '@/types'
 import { StatusBadge } from './OrderCard'
 import { OrderEntries } from './OrderEntries'
+import { RefundBuyout } from './RefundBuyout'
 import { SalaryPayments } from './SalaryPayments'
 import { Button, ConfirmDialog, Field, Input, Modal, ModalFooter, NumberInput, Select, Textarea } from './ui'
 
@@ -215,7 +218,7 @@ export function OrderDialog({
         <dl className="space-y-3">
           <Row label={t.field.customer}>{order.customer_name}</Row>
           <Row label={t.field.description}>{order.description}</Row>
-          {isManager && (
+          {isManager && !isDead(order.status) && (
             <CostBreakdown
               price={order.price}
               paid={received}
@@ -231,6 +234,7 @@ export function OrderDialog({
               <OrderEntries order={live ?? order} kind="material" />
             </>
           )}
+          {isManager && isDead(order.status) && <RefundBuyout order={live ?? order} />}
           <SalaryPayments order={live ?? order} />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
             {order.started_at && (
@@ -240,7 +244,7 @@ export function OrderDialog({
               {order.deadline && (
                 <>
                   {formatDate(order.deadline)}
-                  {order.status !== 'shipped' && <span className={cn('block text-xs', dl.tone)}>{dl.label}</span>}
+                  {order.status !== 'shipped' && !isDead(order.status) && <span className={cn('block text-xs', dl.tone)}>{dl.label}</span>}
                 </>
               )}
             </Row>
@@ -338,7 +342,7 @@ export function OrderDialog({
           </Field>
           <Field label={t.field.status}>
             <Select value={form.status} onChange={(e) => set('status', e.target.value as Status)}>
-              {STATUSES.map((s) => (
+              {(isManager ? STATUSES : BOARD_STATUSES).map((s) => (
                 <option key={s} value={s}>
                   {t.status[s]}
                 </option>
@@ -346,6 +350,8 @@ export function OrderDialog({
             </Select>
           </Field>
         </div>
+
+        {isDead(form.status) && <p className="text-xs text-amber-600">{t.entry.dead.cancelWarn}</p>}
 
         {isManager && form.status === 'shipped' && (
           <Field label={t.field.endDate}>

@@ -3,7 +3,7 @@ import { useAuth } from '@/lib/auth'
 import { useAddPayment, useDeletePayment, useEmployees, usePayments, useSetSalaryFinal } from '@/lib/hooks'
 import { t } from '@/lib/strings'
 import { cn, formatDate, formatMoney, orderCosts, toIsoDate } from '@/lib/utils'
-import type { Order, SalaryPayment } from '@/types'
+import { isDead, type Order, type SalaryPayment } from '@/types'
 import { Button, ConfirmDialog, Input } from './ui'
 
 /** Salary handed out for one order. Managers record it; the assignee sees their own, read-only. */
@@ -26,13 +26,16 @@ export function SalaryPayments({ order }: { order: Order }) {
   const rows = payments.filter(
     (p) => p.order_id === order.id && (isManager || p.employee_id === effectiveUserId),
   )
-  const salary = orderCosts(order).salary
+  const dead = isDead(order.status)
+  const paidAll = rows.filter((p) => p.employee_id === order.assigned_to).reduce((s, p) => s + p.amount, 0)
+  // a cancelled/problem order owes nothing more than the agreed (closed) salary or what was already paid
+  const salary = dead ? (order.salary_final ?? paidAll) : orderCosts(order).salary
   if (!(isManager || mine) || (salary === 0 && rows.length === 0)) return null
 
   const paid = rows.filter((p) => p.employee_id === order.assigned_to).reduce((s, p) => s + p.amount, 0)
   const left = Math.max(0, salary - paid)
   const money = (v: number) => formatMoney(v, order.currency)
-  const over = Number(amount) > left
+  const over = !dead && Number(amount) > left
   const closed = order.salary_final !== null
   const saveFinal = (value: number | null) => {
     setError('')

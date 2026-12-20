@@ -2,11 +2,11 @@ import { useState, type FormEvent } from 'react'
 import { useAddEntry, useDeleteEntry, useEntries, useSetMaterialsDone } from '@/lib/hooks'
 import { t } from '@/lib/strings'
 import { formatDate, formatMoney, toIsoDate } from '@/lib/utils'
-import type { EntryKind, Order, OrderEntry } from '@/types'
+import type { Order, OrderEntry } from '@/types'
 import { Button, ConfirmDialog, Input } from './ui'
 
 /** Dated money received from the client, or spent on materials, for one order. Managers only. */
-export function OrderEntries({ order, kind }: { order: Order; kind: EntryKind }) {
+export function OrderEntries({ order, kind }: { order: Order; kind: 'income' | 'material' }) {
   const { data: entries = [], error: loadError } = useEntries()
   const add = useAddEntry()
   const del = useDeleteEntry()

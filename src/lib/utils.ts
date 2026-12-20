@@ -113,12 +113,15 @@ export const statusStyle: Record<Status, string> = {
   in_progress: 'bg-amber-50 text-amber-800 ring-amber-200',
   review: 'bg-violet-50 text-violet-700 ring-violet-200',
   shipped: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  cancelled: 'bg-red-50 text-red-700 ring-red-200',
+  problem: 'bg-orange-50 text-orange-800 ring-orange-200',
 }
 
 export const deadlineInfo = (iso: string | null, status: Status) => {
   const n = daysUntil(iso)
   if (n === null) return { label: t.msg.noDeadline, tone: 'text-slate-500' }
-  if (status === 'shipped') return { label: formatDate(iso), tone: 'text-slate-500' }
+  if (status === 'shipped' || status === 'cancelled' || status === 'problem')
+    return { label: formatDate(iso), tone: 'text-slate-500' }
   if (n < 0) return { label: t.msg.daysLate(-n), tone: 'text-red-600 font-semibold' }
   if (n === 0) return { label: t.msg.dueToday, tone: 'text-red-600 font-semibold' }
   if (n <= 3) return { label: t.msg.daysLeft(n), tone: 'text-amber-600 font-semibold' }

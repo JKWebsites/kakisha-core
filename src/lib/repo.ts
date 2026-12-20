@@ -116,6 +116,8 @@ const normalize = (r: Order): Order => ({
   salary_percent: Number(r.salary_percent ?? 0),
   salary_final: r.salary_final == null ? null : Number(r.salary_final),
   materials_done: Boolean(r.materials_done),
+  refund_due: Number(r.refund_due ?? 0),
+  buyout_due: Number(r.buyout_due ?? 0),
   shipped_at: r.shipped_at ?? null,
   started_at: r.started_at ?? null,
   description: r.description ?? '',
@@ -156,6 +158,8 @@ export const repo = {
           paid: 0,
           salary_final: null,
           materials_done: false,
+          refund_due: 0,
+          buyout_due: 0,
           id: crypto.randomUUID(),
           created_at: new Date().toISOString(),
           ...stamps(undefined, input.status, input.started_at, input.shipped_at),
@@ -168,6 +172,16 @@ export const repo = {
       ? supabase.from('orders').update(input).eq('id', id)
       : supabase.from('orders').insert(input)
     fail((await q).error)
+  },
+
+  /** Sets the refund and buyout amounts of a cancelled or problem order. */
+  async setDeadMoney(id: string, v: { refund_due?: number; buyout_due?: number }): Promise<void> {
+    if (!supabase) {
+      const list = read<Order>(KEY_ORDERS, seedOrders)
+      write(KEY_ORDERS, list.map((o) => (o.id === id ? { ...o, ...v } : o)))
+      return
+    }
+    fail((await supabase.from('orders').update(v).eq('id', id)).error)
   },
 
   /** Marks that all materials of an order are bought (or not). */

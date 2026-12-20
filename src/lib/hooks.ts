@@ -87,6 +87,14 @@ export const useDeleteOrder = () => {
   })
 }
 
+export const useSetDeadMoney = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...v }: { id: string; refund_due?: number; buyout_due?: number }) => repo.setDeadMoney(id, v),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
+  })
+}
+
 export const useSetMaterialsDone = () => {
   const qc = useQueryClient()
   return useMutation({

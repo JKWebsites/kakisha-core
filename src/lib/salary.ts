@@ -1,5 +1,5 @@
 import type { Currency, Order, SalaryPayment } from '@/types'
-import { CURRENCIES } from '@/types'
+import { CURRENCIES, isDead } from '@/types'
 import { orderCosts, toIsoDate } from './utils'
 
 export interface Amount {
@@ -26,7 +26,7 @@ export const salaryPaid = (payments: SalaryPayment[], start: Date, end: Date) =>
 /** Salary still unpaid per order of one worker, whatever the period; done = the order is finished. */
 export const salaryLeft = (orders: Order[], payments: SalaryPayment[], employeeId: string) =>
   orders
-    .filter((o) => o.assigned_to === employeeId)
+    .filter((o) => o.assigned_to === employeeId && !isDead(o.status))
     .map((o) => {
       const paid = payments
         .filter((p) => p.order_id === o.id && p.employee_id === employeeId)

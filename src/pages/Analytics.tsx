@@ -2,12 +2,12 @@ import { useMemo } from 'react'
 import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
 import { Card } from '@/components/ui'
 import { useEmployees, useEntries, useOrders, usePayments } from '@/lib/hooks'
-import { expectedExpensesLeft } from '@/lib/expected'
+import { deadMoneyLeft, expectedExpensesLeft } from '@/lib/expected'
 import { salaryLeft, salaryPaid, sumAmounts } from '@/lib/salary'
 import { t } from '@/lib/strings'
 import { usePeriod } from '@/lib/usePeriod'
 import { formatMoney, toIsoDate } from '@/lib/utils'
-import { CURRENCIES, STATUSES } from '@/types'
+import { CURRENCIES, STATUSES, isDead } from '@/types'
 
 const STATUS_BAR: Record<string, string> = {
   backlog: 'bg-slate-400',
@@ -15,6 +15,8 @@ const STATUS_BAR: Record<string, string> = {
   in_progress: 'bg-amber-500',
   review: 'bg-violet-500',
   shipped: 'bg-emerald-500',
+  cancelled: 'bg-red-500',
+  problem: 'bg-orange-500',
 }
 
 /** Readable on any width: label + count on top, proportional bar below. */
@@ -63,20 +65,25 @@ export default function Analytics() {
 
   // Per currency, by the date money actually moved: received from clients, spent on materials
   // and salary. Outstanding is today's balance over all orders, whatever the period.
+  const deadLeft = deadMoneyLeft(allOrders, entries)
   const from = toIsoDate(state.range.start)
   const to = toIsoDate(state.range.end)
   const moved = [...entries, ...payments.map((p) => ({ ...p, kind: 'salary' as const }))].filter(
     (x) => x.paid_on >= from && x.paid_on <= to,
   )
   const totals = CURRENCIES.map((c) => {
-    const sum = (kind: 'income' | 'material' | 'salary') =>
+    const sum = (kind: 'income' | 'material' | 'salary' | 'refund' | 'buyout') =>
       moved.filter((x) => x.currency === c && x.kind === kind).reduce((s, x) => s + x.amount, 0)
-    const received = sum('income')
+    // money in: from the client and from buyouts, minus what was returned to clients
+    const received = sum('income') + sum('buyout') - sum('refund')
     const materials = sum('material')
     const salary = sum('salary')
-    const outstanding = allOrders
-      .filter((o) => o.currency === c)
-      .reduce((s, o) => s + Math.max(0, o.price - o.paid), 0)
+    // cancelled/problem orders are not expected income; only their buyout still to come is
+    const outstanding =
+      allOrders
+        .filter((o) => o.currency === c && !isDead(o.status))
+        .reduce((s, o) => s + Math.max(0, o.price - o.paid), 0) +
+      (deadLeft.find((x) => x.currency === c)?.buyoutLeft ?? 0)
     return {
       currency: c,
       received,
@@ -85,7 +92,7 @@ export default function Analytics() {
       spent: materials + salary,
       profit: received - materials - salary,
       outstanding,
-      used: received + materials + salary + outstanding > 0,
+      used: received !== 0 || materials !== 0 || salary !== 0 || outstanding !== 0,
     }
   }).filter((x) => x.used)
 
@@ -102,8 +109,10 @@ export default function Analytics() {
   const expectedRows = expectedExpensesLeft(allOrders, entries)
   const forecast = CURRENCIES.map((c) => {
     const expenses = amountOf(expectedRows, c)
-    const profit = (totals.find((x) => x.currency === c)?.outstanding ?? 0) - amountOf(owed.rows, c) - expenses
-    return { currency: c, expenses, profit, used: expenses !== 0 || profit !== 0 }
+    const refund = deadLeft.find((x) => x.currency === c)?.refundLeft ?? 0
+    const profit =
+      (totals.find((x) => x.currency === c)?.outstanding ?? 0) - amountOf(owed.rows, c) - expenses - refund
+    return { currency: c, expenses, refund, profit, used: expenses !== 0 || profit !== 0 || refund !== 0 }
   }).filter((x) => x.used)
   const givenRows = salaryPaid(payments, state.range.start, state.range.end)
 
@@ -203,6 +212,7 @@ export default function Analytics() {
         {(
           [
             { key: 'expenses', label: t.analytics.expectedExpenses, hint: t.analytics.expectedExpensesHint, tone: '' },
+            { key: 'refund', label: t.analytics.refundLeft, hint: t.analytics.refundLeftHint, tone: '' },
             { key: 'profit', label: t.analytics.expectedProfit, hint: t.analytics.expectedProfitHint, tone: 'text-emerald-600' },
           ] as const
         ).map(({ key, label, hint, tone }) => (

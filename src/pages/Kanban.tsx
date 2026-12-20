@@ -20,7 +20,7 @@ import { t } from '@/lib/strings'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useVisibleOrders } from '@/lib/useVisibleOrders'
 import { cn, statusStyle } from '@/lib/utils'
-import { STATUSES, type Order, type Status } from '@/types'
+import { BOARD_STATUSES as STATUSES, type Order, type Status } from '@/types'
 
 /**
  * Touch press-and-hold needed to pick a card up on phones. 500 ms matches the native

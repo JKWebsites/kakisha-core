@@ -1,14 +1,13 @@
-export type Status = 'backlog' | 'todo' | 'in_progress' | 'review' | 'shipped'
+export type Status = 'backlog' | 'todo' | 'in_progress' | 'review' | 'shipped' | 'cancelled' | 'problem'
 export type Currency = 'GEL' | 'USD' | 'EUR'
 export type Role = 'manager' | 'specialist' | 'developer'
 
-export const STATUSES: Status[] = [
-  'backlog',
-  'todo',
-  'in_progress',
-  'review',
-  'shipped',
-]
+/** The working flow: kanban columns, one step at a time. */
+export const BOARD_STATUSES: Status[] = ['backlog', 'todo', 'in_progress', 'review', 'shipped']
+/** Every status, for selects, filters and charts. */
+export const STATUSES: Status[] = [...BOARD_STATUSES, 'cancelled', 'problem']
+/** Cancelled or problem: no longer expected income, expenses or salary; kept out of counters. */
+export const isDead = (status: Status) => status === 'cancelled' || status === 'problem'
 export const CURRENCIES: Currency[] = ['GEL', 'USD', 'EUR']
 
 export interface Order {
@@ -35,10 +34,14 @@ export interface Order {
   started_at: string | null
   /** All materials of the order are bought (real spending may differ from the plan). */
   materials_done: boolean
+  /** Money to return to the client (cancelled/problem orders). */
+  refund_due: number
+  /** Money gained by selling the product or reusing materials elsewhere. */
+  buyout_due: number
 }
 
 /** paid is not typed in: it is the sum of the order's income entries. */
-export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'paid' | 'salary_final' | 'materials_done'> & {
+export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'paid' | 'salary_final' | 'materials_done' | 'refund_due' | 'buyout_due'> & {
   /** Only sent when a manager edits the end date of a finished order. */
   shipped_at?: string | null
 }
@@ -59,7 +62,7 @@ export interface SalaryPayment {
 
 export type PaymentInput = Omit<SalaryPayment, 'id' | 'created_at'>
 
-export type EntryKind = 'income' | 'material'
+export type EntryKind = 'income' | 'material' | 'refund' | 'buyout'
 
 /** Dated money movement of an order: received from the client, or spent on materials. */
 export interface OrderEntry {

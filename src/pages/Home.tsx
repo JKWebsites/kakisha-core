@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth'
 import { t } from '@/lib/strings'
 import { daysUntil } from '@/lib/utils'
 import { useVisibleOrders } from '@/lib/useVisibleOrders'
-import { STATUSES, type Order, type Status } from '@/types'
+import { STATUSES, isDead, type Order, type Status } from '@/types'
 
 export default function Home() {
   const { isManager } = useAuth()
@@ -23,7 +23,7 @@ export default function Home() {
   const hasFresh = orders.some(isFresh)
 
   const stats = useMemo(() => {
-    const active = orders.filter((o) => o.status !== 'shipped' && (isManager || o.assigned_to !== null))
+    const active = orders.filter((o) => o.status !== 'shipped' && !isDead(o.status) && (isManager || o.assigned_to !== null))
     const days = (o: Order) => daysUntil(o.deadline)
     return {
       active: active.length,
@@ -46,8 +46,9 @@ export default function Home() {
       .sort((a, b) => {
         // fresh first (specialists), shipped last, then nearest deadline first
         if (isFresh(a) !== isFresh(b)) return isFresh(a) ? -1 : 1
-        if ((a.status === 'shipped') !== (b.status === 'shipped'))
-          return a.status === 'shipped' ? 1 : -1
+        const aEnd = a.status === 'shipped' || isDead(a.status)
+        const bEnd = b.status === 'shipped' || isDead(b.status)
+        if (aEnd !== bEnd) return aEnd ? 1 : -1
         return (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')
       })
   }, [orders, query, status, isManager])
