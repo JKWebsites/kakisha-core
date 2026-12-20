@@ -30,3 +30,6 @@ dist-ssr
 
 # Built APKs
 *.apk
+
+# Firebase client config for the Android app
+android/app/google-services.json

@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useAuth } from '@/lib/auth'
 import { isProduction } from '@/lib/env'
+import { registerPush } from '@/lib/push'
 import { t } from '@/lib/strings'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
@@ -17,6 +18,12 @@ export function Layout() {
   useEffect(() => {
     if (!isProduction) document.title = `[DEV] ${t.appName}`
   }, [])
+
+  // Android app: after sign-in, subscribe this phone to reminders.
+  const userId = profile?.id
+  useEffect(() => {
+    if (userId && !demo) void registerPush()
+  }, [userId, demo])
 
   const items = [
     { to: '/', label: t.nav.home, icon: Home },

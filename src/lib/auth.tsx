@@ -9,6 +9,7 @@ import {
 } from 'react'
 import type { Employee, Role } from '@/types'
 import { seedEmployees } from './mock'
+import { unregisterPush } from './push'
 import { isDemo, supabase } from './supabase'
 
 /** Developer-only preview of how another role sees the site. */
@@ -117,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return error ? error.message : null
       },
       signOut: async () => {
+        await unregisterPush()
         await supabase?.auth.signOut()
         setProfile(null)
         setViewAs(null)

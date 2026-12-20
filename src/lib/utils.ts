@@ -121,6 +121,6 @@ export const deadlineInfo = (iso: string | null, status: Status) => {
   if (status === 'shipped') return { label: formatDate(iso), tone: 'text-slate-500' }
   if (n < 0) return { label: t.msg.daysLate(-n), tone: 'text-red-600 font-semibold' }
   if (n === 0) return { label: t.msg.dueToday, tone: 'text-red-600 font-semibold' }
-  if (n <= 3) return { label: t.msg.daysLeft(n), tone: 'text-amber-600 font-semibold' }
-  return { label: t.msg.daysLeft(n), tone: 'text-slate-600' }
+  if (n <= 3) return { label: t.msg.daysLeft(n + 1), tone: 'text-amber-600 font-semibold' }
+  return { label: t.msg.daysLeft(n + 1), tone: 'text-slate-600' }
 }
