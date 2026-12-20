@@ -42,7 +42,7 @@ export const t = {
     description: 'აღწერა',
     price: 'ფასი',
     expenses: 'სახარჯი მასალა (გეგმა)',
-    startDate: 'დაწყების თარიღი',
+    startDate: 'შეკვეთის თარიღი',
     paid: 'მიღებული თანხა',
     remaining: 'მისაღები თანხა',
     salaryExpense: 'ხელფასის ხარჯი',

@@ -51,12 +51,12 @@ export default function Analytics() {
   const { data: payments = [] } = usePayments()
   const { data: entries = [] } = useEntries()
 
-  // Orders taken (created) within the selected period.
+  // Orders taken within the selected period, by their intake date (editable for old orders).
   const orders = useMemo(() => {
     const start = state.range.start.getTime()
     const end = state.range.end.getTime()
     return allOrders.filter((o) => {
-      const ts = new Date(o.created_at).getTime()
+      const ts = new Date(o.started_at ?? o.created_at).getTime()
       return ts >= start && ts <= end
     })
   }, [allOrders, state.range])

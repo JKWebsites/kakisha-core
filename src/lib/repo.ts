@@ -88,17 +88,13 @@ const shippedAt = (prev: Order | undefined, status: Order['status']) =>
   status !== 'shipped' ? null : prev?.status === 'shipped' ? prev.shipped_at : new Date().toISOString()
 
 /** Demo-mode twin of the same trigger's work-start rule. */
-const startedAt = (prev: Order | undefined, status: Order['status'], given?: string | null) => {
-  const working = status === 'in_progress' || status === 'review'
-  if (!prev) return given ?? (working ? new Date().toISOString() : null)
-  if (given !== undefined && given !== prev.started_at) return given // edited by hand
-  const fresh = prev.status === 'backlog' || prev.status === 'todo'
-  return prev.started_at ?? (working && fresh ? new Date().toISOString() : null)
-}
+/** The day the order was taken: today unless a date is given; status moves never change it. */
+const startedAt = (prev: Order | undefined, given?: string | null) =>
+  given ?? prev?.started_at ?? prev?.created_at ?? new Date().toISOString()
 
 const stamps = (prev: Order | undefined, status: Order['status'], given?: string | null) => ({
   shipped_at: shippedAt(prev, status),
-  started_at: startedAt(prev, status, given),
+  started_at: startedAt(prev, given),
 })
 
 const fail = (error: { message: string } | null) => {

@@ -225,6 +225,9 @@ export function OrderDialog({
           )}
           <SalaryPayments order={live ?? order} />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
+            {order.started_at && (
+              <Row label={t.field.startDate}>{formatDate(toIsoDate(new Date(order.started_at)))}</Row>
+            )}
             <Row label={t.field.deadline}>
               {order.deadline && (
                 <>
@@ -237,7 +240,6 @@ export function OrderDialog({
               <StatusBadge status={order.status} />
             </Row>
           </div>
-          {order.started_at && <Row label={t.field.startDate}>{formatTimestamp(order.started_at)}</Row>}
           {order.status === 'shipped' && order.shipped_at && (
             <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
               <Row label={t.field.endDate}>{formatTimestamp(order.shipped_at)}</Row>
@@ -318,6 +320,11 @@ export function OrderDialog({
         )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {isManager && (
+            <Field label={t.field.startDate}>
+              <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            </Field>
+          )}
           <Field label={t.field.deadline}>
             <Input type="date" disabled={lock} value={form.deadline ?? ''} onChange={(e) => set('deadline', e.target.value || null)} />
           </Field>
@@ -331,12 +338,6 @@ export function OrderDialog({
             </Select>
           </Field>
         </div>
-
-        {isManager && (
-          <Field label={t.field.startDate}>
-            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-          </Field>
-        )}
 
         <Field label={t.field.assignee}>
           <Select disabled={lock} value={form.assigned_to ?? ''} onChange={(e) => set('assigned_to', e.target.value || null)}>
