@@ -7,6 +7,12 @@ export const t = {
     analytics: 'ანალიტიკა',
     kanban: 'კანბან დაფა',
     employees: 'თანამშრომლები',
+    notifications: 'შეტყობინებები',
+  },
+  notif: {
+    empty: 'შეტყობინებები არ არის',
+    markAll: 'ყველას წაკითხულად მონიშვნა',
+    unread: (n: number) => `${n} წაუკითხავი`,
   },
   duration: {
     days: (d: number, h: number) => (h ? `${d} დღე ${h} სთ` : `${d} დღე`),

@@ -62,13 +62,13 @@ Deno.serve(async (req) => {
   }
 
   const [{ data: orders }, { data: bosses }, { data: tokens }] = await Promise.all([
-    db.from('orders').select('name, deadline, assigned_to').neq('status', 'shipped').not('deadline', 'is', null),
+    db.from('orders').select('id, name, deadline, assigned_to').neq('status', 'shipped').not('deadline', 'is', null),
     db.from('profiles').select('id').in('role', ['manager', 'developer']),
     db.from('push_tokens').select('token, user_id'),
   ])
 
   // user id -> reminder lines
-  const lines = new Map<string, { late: number; text: string }[]>()
+  const lines = new Map<string, { late: number; text: string; order_id?: string }[]>()
   for (const o of orders ?? []) {
     const away = dayNumber(o.deadline) - dayNumber(today)
     if (away >= 0 && !REMIND_AT.has(away)) continue
@@ -81,10 +81,20 @@ Deno.serve(async (req) => {
           : `${o.name} — დარჩა ${away} დღე (${d} ${MONTHS[m - 1]})`
     const who = new Set<string>((bosses ?? []).map((b) => b.id))
     if (o.assigned_to) who.add(o.assigned_to)
-    for (const id of who) lines.set(id, [...(lines.get(id) ?? []), { late: away, text }])
+    for (const id of who) lines.set(id, [...(lines.get(id) ?? []), { late: away, text, order_id: o.id }])
   }
 
   if (test) lines.set(test, [{ late: 0, text: 'სატესტო შეტყობინება' }])
+
+  // in-app list: one row per order and person (not for test pushes)
+  if (!test) {
+    const rows = [...lines].flatMap(([user_id, items]) =>
+      items.map((x) => ({ user_id, order_id: x.order_id, title: 'შეხსენება', body: x.text })),
+    )
+    if (rows.length) await db.from('notifications').insert(rows)
+    const monthAgo = new Date(Date.now() - 30 * 86_400_000).toISOString()
+    await db.from('notifications').delete().lt('read_at', monthAgo)
+  }
 
   const bearer = await accessToken()
   let sent = 0

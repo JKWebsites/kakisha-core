@@ -27,6 +27,18 @@ export const useDeletePayment = () => {
   })
 }
 
+/** Unread count shows on the bell, so it is re-checked every minute. */
+export const useNotifications = () =>
+  useQuery({ queryKey: ['notifications'], queryFn: repo.listNotifications, refetchInterval: 60_000 })
+
+export const useMarkRead = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (ids?: string[]) => repo.markRead(ids),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
+
 export const useEntries = () =>
   useQuery({ queryKey: ['entries'], queryFn: repo.listEntries })
 

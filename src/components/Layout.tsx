@@ -1,7 +1,9 @@
-import { BarChart3, Home, KanbanSquare, LogOut, Users } from 'lucide-react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Bell, BarChart3, Home, KanbanSquare, LogOut, Users } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useAuth } from '@/lib/auth'
+import { useNotifications } from '@/lib/hooks'
+import { Capacitor } from '@capacitor/core'
 import { isProduction } from '@/lib/env'
 import { registerPush } from '@/lib/push'
 import { t } from '@/lib/strings'
@@ -16,7 +18,7 @@ export function Layout() {
 
   // Tab title marks non-production builds so they are never mistaken for the real site.
   useEffect(() => {
-    if (!isProduction) document.title = `[DEV] ${t.appName}`
+    if (!isProduction && !Capacitor.isNativePlatform()) document.title = `[DEV] ${t.appName}`
   }, [])
 
   // Android app: after sign-in, subscribe this phone to reminders.
@@ -24,6 +26,14 @@ export function Layout() {
   useEffect(() => {
     if (userId && !demo) void registerPush()
   }, [userId, demo])
+
+  const { data: notes = [] } = useNotifications()
+  const unread = notes.filter((n) => !n.read_at).length
+  const badge = unread > 0 && (
+    <span className="min-w-5 rounded-full bg-red-600 px-1.5 text-center text-[11px] leading-5 font-bold text-white">
+      {unread > 99 ? '99+' : unread}
+    </span>
+  )
 
   const items = [
     { to: '/', label: t.nav.home, icon: Home },
@@ -59,6 +69,11 @@ export function Layout() {
               {label}
             </NavLink>
           ))}
+          <NavLink to="/notifications" className={link(false)}>
+            <Bell size={18} />
+            {t.nav.notifications}
+            {badge}
+          </NavLink>
         </nav>
         <div className="mt-auto space-y-3 border-t border-slate-100 pt-4 text-sm">
           <div className="px-1">
@@ -81,11 +96,21 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="safe-top flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
           <Logo height={38} />
-          {!demo && (
-            <button onClick={() => void signOut()} aria-label={t.action.logout} className="text-slate-500">
-              <LogOut size={18} />
-            </button>
-          )}
+          <div className="flex items-center gap-4">
+            <Link to="/notifications" aria-label={t.nav.notifications} className="relative text-slate-500">
+              <Bell size={20} />
+              {unread > 0 && (
+                <span className="absolute -top-2 -right-2 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] leading-4 font-bold text-white">
+                  {unread > 99 ? '99+' : unread}
+                </span>
+              )}
+            </Link>
+            {!demo && (
+              <button onClick={() => void signOut()} aria-label={t.action.logout} className="text-slate-500">
+                <LogOut size={18} />
+              </button>
+            )}
+          </div>
         </header>
         <ViewAsSwitcher className="border-b border-slate-200 bg-white px-4 py-2 md:hidden" />
         {viewAs && (
@@ -93,7 +118,7 @@ export function Layout() {
             {t.viewAs.label}: {role && t.role[role]}
           </div>
         )}
-        {!isProduction && !demo && (
+        {!isProduction && !demo && !Capacitor.isNativePlatform() && (
           <div className="bg-fuchsia-100 px-4 py-1.5 text-center text-xs font-semibold text-fuchsia-800">
             {t.devEnv}
           </div>

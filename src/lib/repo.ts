@@ -1,5 +1,6 @@
 import type {
   Employee,
+  AppNotification,
   EntryInput,
   Order,
   OrderEntry,
@@ -21,6 +22,23 @@ const KEY_EMPLOYEES = 'kakisha.employees'
 const KEY_PAYMENTS = 'kakisha.payments'
 const noPayments = (): SalaryPayment[] => []
 const KEY_ENTRIES = 'kakisha.entries'
+const KEY_NOTES = 'kakisha.notifications'
+const seedNotes = (): AppNotification[] => [
+  ['o1', '2 დღით გადაცილებულია', 0],
+  ['o2', 'დარჩა 2 დღე', 1],
+  ['o3', 'ვადა დღეს', 2],
+].map(([order_id, text, n]) => {
+  const name = seedOrders().find((x) => x.id === order_id)?.name ?? ''
+  return {
+    id: `n${n}`,
+    user_id: 'e0',
+    order_id: order_id as string,
+    title: 'შეხსენება',
+    body: `${name} — ${text}`,
+    created_at: new Date(Date.now() - (n as number) * 3_600_000).toISOString(),
+    read_at: null,
+  }
+})
 const seedEntries = (): OrderEntry[] =>
   seedOrders()
     .filter((o) => o.paid > 0)
@@ -209,6 +227,34 @@ export const repo = {
     const { error } = await supabase.from('orders').delete().eq('id', id)
     if (error?.code === '23503') throw new Error(t.payroll.blocksDelete)
     fail(error)
+  },
+
+  /** Own notifications, newest first (row security limits it to the signed-in user). */
+  async listNotifications(): Promise<AppNotification[]> {
+    if (!supabase) return read<AppNotification>(KEY_NOTES, seedNotes)
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100)
+    fail(error)
+    return data as AppNotification[]
+  },
+
+  /** No ids = mark everything unread as read. */
+  async markRead(ids?: string[]): Promise<void> {
+    const now = new Date().toISOString()
+    if (!supabase) {
+      const list = read<AppNotification>(KEY_NOTES, seedNotes)
+      write(
+        KEY_NOTES,
+        list.map((n) => (!n.read_at && (!ids || ids.includes(n.id)) ? { ...n, read_at: now } : n)),
+      )
+      return
+    }
+    let q = supabase.from('notifications').update({ read_at: now }).is('read_at', null)
+    if (ids) q = q.in('id', ids)
+    fail((await q).error)
   },
 
   async listEntries(): Promise<OrderEntry[]> {

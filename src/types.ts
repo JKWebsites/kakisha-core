@@ -68,6 +68,17 @@ export interface OrderEntry {
   created_at: string
 }
 
+/** In-app notification (for now: deadline reminders written by the daily function). */
+export interface AppNotification {
+  id: string
+  user_id: string
+  order_id: string | null
+  title: string
+  body: string
+  created_at: string
+  read_at: string | null
+}
+
 export type EntryInput = Omit<OrderEntry, 'id' | 'created_at'>
 
 /** Specialist's own analytics. The team part carries order counts only (no money). */

@@ -9,6 +9,7 @@ import Employees from '@/pages/Employees'
 import Home from '@/pages/Home'
 import Kanban from '@/pages/Kanban'
 import Login from '@/pages/Login'
+import Notifications from '@/pages/Notifications'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 15_000, retry: 1 } },
@@ -25,6 +26,7 @@ function Gate() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="kanban" element={<Kanban />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route
           path="employees"
           element={isManager ? <Employees /> : <Navigate to="/" replace />}
