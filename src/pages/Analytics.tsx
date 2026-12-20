@@ -2,11 +2,11 @@ import { useMemo } from 'react'
 import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
 import { Card } from '@/components/ui'
 import { useEmployees, useEntries, useOrders, usePayments } from '@/lib/hooks'
-import { salaryOwed, salaryPaid, sumAmounts } from '@/lib/salary'
+import { salaryLeft, salaryPaid, sumAmounts } from '@/lib/salary'
 import { t } from '@/lib/strings'
 import { usePeriod } from '@/lib/usePeriod'
 import { formatMoney, toIsoDate } from '@/lib/utils'
-import { CURRENCIES, STATUSES } from '@/types'
+import { CURRENCIES, STATUSES, type Currency } from '@/types'
 
 const STATUS_BAR: Record<string, string> = {
   backlog: 'bg-slate-400',
@@ -88,17 +88,38 @@ export default function Analytics() {
     }
   }).filter((x) => x.used)
 
+  // Unpaid salary of finished orders (due now) plus unfinished ones (still to come).
   const owedBy = employees
-    .map((e) => ({ id: e.id, name: e.full_name, rows: salaryOwed(allOrders, payments, e.id) }))
+    .map((e) => {
+      const left = salaryLeft(allOrders, payments, e.id)
+      return {
+        id: e.id,
+        name: e.full_name,
+        rows: sumAmounts(left),
+        due: sumAmounts(left.filter((x) => x.done)),
+        upcoming: sumAmounts(left.filter((x) => !x.done)),
+      }
+    })
     .filter((x) => x.rows.length > 0)
+  const amountOf = (rows: { currency: string; amount: number }[], c: string) =>
+    rows.find((r) => r.currency === c)?.amount ?? 0
+  const owedParts = (x: { due: typeof owedBy[0]['due']; upcoming: typeof owedBy[0]['upcoming'] }, c: Currency) =>
+    t.payroll.owedParts(formatMoney(amountOf(x.due, c), c), formatMoney(amountOf(x.upcoming, c), c))
   const salaryCards = [
     {
       title: t.payroll.given,
       hint: t.payroll.givenHint,
       rows: salaryPaid(payments, state.range.start, state.range.end),
       people: [] as typeof owedBy,
+      split: false,
     },
-    { title: t.payroll.owed, hint: t.payroll.owedHint, rows: sumAmounts(owedBy.flatMap((x) => x.rows)), people: owedBy },
+    {
+      title: t.payroll.owed,
+      hint: t.payroll.owedHint,
+      rows: sumAmounts(owedBy.flatMap((x) => x.rows)),
+      people: owedBy,
+      split: true,
+    },
   ]
 
   const statusRows = STATUSES.map((s) => ({
@@ -189,6 +210,17 @@ export default function Analytics() {
               card.rows.map((x) => (
                 <div key={x.currency} className="text-xl font-bold break-words sm:text-2xl">
                   {formatMoney(x.amount, x.currency)}
+                  {card.split && (
+                    <div className="text-xs font-normal text-slate-500">
+                      {owedParts(
+                        {
+                          due: sumAmounts(owedBy.flatMap((p) => p.due)),
+                          upcoming: sumAmounts(owedBy.flatMap((p) => p.upcoming)),
+                        },
+                        x.currency,
+                      )}
+                    </div>
+                  )}
                 </div>
               ))
             )}
@@ -197,8 +229,13 @@ export default function Analytics() {
                 {card.people.map((person) => (
                   <li key={person.id} className="flex flex-wrap justify-between gap-x-3">
                     <span className="break-words text-slate-600">{person.name}</span>
-                    <span className="font-semibold tabular-nums">
+                    <span className="text-right font-semibold tabular-nums">
                       {person.rows.map((x) => formatMoney(x.amount, x.currency)).join(' · ')}
+                      {person.rows.map((x) => (
+                        <span key={x.currency} className="block text-xs font-normal text-slate-500">
+                          {owedParts(person, x.currency)}
+                        </span>
+                      ))}
                     </span>
                   </li>
                 ))}
