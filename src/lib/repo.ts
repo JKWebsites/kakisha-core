@@ -84,16 +84,23 @@ const write = (key: string, value: unknown) => {
 }
 
 /** Demo-mode twin of the database trigger that stamps when an order was shipped. */
-const shippedAt = (prev: Order | undefined, status: Order['status']) =>
-  status !== 'shipped' ? null : prev?.status === 'shipped' ? prev.shipped_at : new Date().toISOString()
+const shippedAt = (prev: Order | undefined, status: Order['status'], given?: string | null) =>
+  status !== 'shipped'
+    ? null
+    : (given ?? (prev?.status === 'shipped' ? prev.shipped_at : null) ?? new Date().toISOString())
 
 /** Demo-mode twin of the same trigger's work-start rule. */
 /** The day the order was taken: today unless a date is given; status moves never change it. */
 const startedAt = (prev: Order | undefined, given?: string | null) =>
   given ?? prev?.started_at ?? prev?.created_at ?? new Date().toISOString()
 
-const stamps = (prev: Order | undefined, status: Order['status'], given?: string | null) => ({
-  shipped_at: shippedAt(prev, status),
+const stamps = (
+  prev: Order | undefined,
+  status: Order['status'],
+  given?: string | null,
+  givenEnd?: string | null,
+) => ({
+  shipped_at: shippedAt(prev, status, givenEnd),
   started_at: startedAt(prev, given),
 })
 
@@ -138,7 +145,7 @@ export const repo = {
                   ...o,
                   ...input,
                   salary_final: input.assigned_to === o.assigned_to ? o.salary_final : null,
-                  ...stamps(o, input.status, input.started_at),
+                  ...stamps(o, input.status, input.started_at, input.shipped_at),
                 }
               : o,
           ),
@@ -151,7 +158,7 @@ export const repo = {
           materials_done: false,
           id: crypto.randomUUID(),
           created_at: new Date().toISOString(),
-          ...stamps(undefined, input.status, input.started_at),
+          ...stamps(undefined, input.status, input.started_at, input.shipped_at),
         }
         write(KEY_ORDERS, [created, ...list])
       }

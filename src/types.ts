@@ -38,7 +38,10 @@ export interface Order {
 }
 
 /** paid is not typed in: it is the sum of the order's income entries. */
-export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'paid' | 'salary_final' | 'materials_done'>
+export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'paid' | 'salary_final' | 'materials_done'> & {
+  /** Only sent when a manager edits the end date of a finished order. */
+  shipped_at?: string | null
+}
 
 export type SalaryType = 'fixed' | 'percent'
 

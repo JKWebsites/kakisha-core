@@ -129,6 +129,8 @@ export function OrderDialog({
   const [startDate, setStartDate] = useState(
     order ? (order.started_at ? toIsoDate(new Date(order.started_at)) : '') : toIsoDate(new Date()),
   )
+  // end date of a finished order: automatic, but a manager may correct it
+  const [endDate, setEndDate] = useState(order?.shipped_at ? toIsoDate(new Date(order.shipped_at)) : '')
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   // live sum: the `order` prop is a snapshot taken when the dialog opened
   const { data: entries = [] } = useEntries()
@@ -172,6 +174,11 @@ export function OrderDialog({
           : order?.started_at && toIsoDate(new Date(order.started_at)) === startDate
             ? order.started_at
             : new Date(startDate + 'T00:00:00').toISOString(),
+      // only an edited end date is sent; otherwise it stays automatic
+      shipped_at:
+        isManager && form.status === 'shipped' && endDate && endDate !== (order?.shipped_at ? toIsoDate(new Date(order.shipped_at)) : '')
+          ? new Date(endDate + 'T12:00:00').toISOString()
+          : undefined,
     }
     save.mutate(
       { input, id: order?.id },
@@ -195,6 +202,7 @@ export function OrderDialog({
     if (!order) return onClose()
     setForm({ ...order })
     setStartDate(order.started_at ? toIsoDate(new Date(order.started_at)) : '')
+    setEndDate(order.shipped_at ? toIsoDate(new Date(order.shipped_at)) : '')
     setError('')
     setEditing(false)
   }
@@ -338,6 +346,12 @@ export function OrderDialog({
             </Select>
           </Field>
         </div>
+
+        {isManager && form.status === 'shipped' && (
+          <Field label={t.field.endDate}>
+            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+          </Field>
+        )}
 
         <Field label={t.field.assignee}>
           <Select disabled={lock} value={form.assigned_to ?? ''} onChange={(e) => set('assigned_to', e.target.value || null)}>
