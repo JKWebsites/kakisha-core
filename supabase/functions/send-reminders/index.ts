@@ -89,6 +89,7 @@ Deno.serve(async (req) => {
   const bearer = await accessToken()
   let sent = 0
   const dead: string[] = []
+  const errors: string[] = []
   for (const t of tokens ?? []) {
     const mine = lines.get(t.user_id)
     if (!mine || (test && t.user_id !== test)) continue
@@ -108,8 +109,11 @@ Deno.serve(async (req) => {
       }),
     })
     if (res.ok) sent++
-    else if (res.status === 404) dead.push(t.token)
+    else {
+      if (res.status === 404) dead.push(t.token)
+      errors.push(`${res.status} ${(await res.text()).slice(0, 300)}`)
+    }
   }
   if (dead.length) await db.from('push_tokens').delete().in('token', dead)
-  return Response.json({ today, users: lines.size, sent, removed: dead.length })
+  return Response.json({ today, users: lines.size, sent, removed: dead.length, errors })
 })

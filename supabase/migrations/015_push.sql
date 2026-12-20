@@ -24,3 +24,8 @@ grant execute on function public.register_push_token(text), public.unregister_pu
 create table if not exists public.reminder_runs (day date primary key, ran_at timestamptz not null default now());
 alter table public.reminder_runs enable row level security;
 revoke all on public.reminder_runs from anon, authenticated;
+
+-- The reminder function runs as service_role, which needs explicit access in this project.
+grant select on public.orders, public.profiles to service_role;
+grant select, insert, delete on public.push_tokens to service_role;
+grant select, insert on public.reminder_runs to service_role;
