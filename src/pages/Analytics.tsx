@@ -6,7 +6,7 @@ import { salaryLeft, salaryPaid, sumAmounts } from '@/lib/salary'
 import { t } from '@/lib/strings'
 import { usePeriod } from '@/lib/usePeriod'
 import { formatMoney, toIsoDate } from '@/lib/utils'
-import { CURRENCIES, STATUSES, type Currency } from '@/types'
+import { CURRENCIES, STATUSES } from '@/types'
 
 const STATUS_BAR: Record<string, string> = {
   backlog: 'bg-slate-400',
@@ -89,38 +89,15 @@ export default function Analytics() {
   }).filter((x) => x.used)
 
   // Unpaid salary of finished orders (due now) plus unfinished ones (still to come).
-  const owedBy = employees
-    .map((e) => {
-      const left = salaryLeft(allOrders, payments, e.id)
-      return {
-        id: e.id,
-        name: e.full_name,
-        rows: sumAmounts(left),
-        due: sumAmounts(left.filter((x) => x.done)),
-        upcoming: sumAmounts(left.filter((x) => !x.done)),
-      }
-    })
-    .filter((x) => x.rows.length > 0)
+  const owedLeft = employees.flatMap((e) => salaryLeft(allOrders, payments, e.id))
+  const owed = {
+    rows: sumAmounts(owedLeft),
+    due: sumAmounts(owedLeft.filter((x) => x.done)),
+    upcoming: sumAmounts(owedLeft.filter((x) => !x.done)),
+  }
   const amountOf = (rows: { currency: string; amount: number }[], c: string) =>
     rows.find((r) => r.currency === c)?.amount ?? 0
-  const owedParts = (x: { due: typeof owedBy[0]['due']; upcoming: typeof owedBy[0]['upcoming'] }, c: Currency) =>
-    t.payroll.owedParts(formatMoney(amountOf(x.due, c), c), formatMoney(amountOf(x.upcoming, c), c))
-  const salaryCards = [
-    {
-      title: t.payroll.given,
-      hint: t.payroll.givenHint,
-      rows: salaryPaid(payments, state.range.start, state.range.end),
-      people: [] as typeof owedBy,
-      split: false,
-    },
-    {
-      title: t.payroll.owed,
-      hint: t.payroll.owedHint,
-      rows: sumAmounts(owedBy.flatMap((x) => x.rows)),
-      people: owedBy,
-      split: true,
-    },
-  ]
+  const givenRows = salaryPaid(payments, state.range.start, state.range.end)
 
   const statusRows = STATUSES.map((s) => ({
     key: s,
@@ -198,52 +175,41 @@ export default function Analytics() {
           </Card>
         ))}
         <Card className="col-span-2 sm:col-span-1">
+          <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.payroll.owed}</div>
+          {owed.rows.length === 0 ? (
+            <div className="text-2xl font-bold">—</div>
+          ) : (
+            owed.rows.map((x) => (
+              <div key={x.currency} className="text-xl font-bold break-words sm:text-2xl">
+                {formatMoney(x.amount, x.currency)}
+                <div className="text-xs font-normal text-slate-500">
+                  {t.payroll.owedParts(
+                    formatMoney(amountOf(owed.due, x.currency), x.currency),
+                    formatMoney(amountOf(owed.upcoming, x.currency), x.currency),
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+          <div className="mt-1 text-xs text-slate-400">{t.payroll.owedHint}</div>
+        </Card>
+        <Card className="col-span-2 sm:col-span-1">
           <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.analytics.orders}</div>
           <div className="text-2xl font-bold">{orders.length}</div>
         </Card>
-        {salaryCards.map((card) => (
-          <Card key={card.title} className="col-span-2 sm:col-span-1">
-            <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{card.title}</div>
-            {card.rows.length === 0 ? (
-              <div className="text-2xl font-bold">—</div>
-            ) : (
-              card.rows.map((x) => (
-                <div key={x.currency} className="text-xl font-bold break-words sm:text-2xl">
-                  {formatMoney(x.amount, x.currency)}
-                  {card.split && (
-                    <div className="text-xs font-normal text-slate-500">
-                      {owedParts(
-                        {
-                          due: sumAmounts(owedBy.flatMap((p) => p.due)),
-                          upcoming: sumAmounts(owedBy.flatMap((p) => p.upcoming)),
-                        },
-                        x.currency,
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))
-            )}
-            {card.people.length > 0 && (
-              <ul className="mt-2 space-y-1 border-t border-slate-100 pt-2 text-sm">
-                {card.people.map((person) => (
-                  <li key={person.id} className="flex flex-wrap justify-between gap-x-3">
-                    <span className="break-words text-slate-600">{person.name}</span>
-                    <span className="text-right font-semibold tabular-nums">
-                      {person.rows.map((x) => formatMoney(x.amount, x.currency)).join(' · ')}
-                      {person.rows.map((x) => (
-                        <span key={x.currency} className="block text-xs font-normal text-slate-500">
-                          {owedParts(person, x.currency)}
-                        </span>
-                      ))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="mt-1 text-xs text-slate-400">{card.hint}</div>
-          </Card>
-        ))}
+        <Card className="col-span-2 sm:col-span-1">
+          <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.payroll.given}</div>
+          {givenRows.length === 0 ? (
+            <div className="text-2xl font-bold">—</div>
+          ) : (
+            givenRows.map((x) => (
+              <div key={x.currency} className="text-xl font-bold break-words sm:text-2xl">
+                {formatMoney(x.amount, x.currency)}
+              </div>
+            ))
+          )}
+          <div className="mt-1 text-xs text-slate-400">{t.payroll.givenHint}</div>
+        </Card>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
