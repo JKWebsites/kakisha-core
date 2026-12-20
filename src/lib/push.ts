@@ -3,7 +3,7 @@ import { PushNotifications } from '@capacitor/push-notifications'
 import { supabase } from './supabase'
 
 const KEY = 'kakisha.pushToken'
-export const STATUS_KEY = 'kakisha.pushStatus'
+const STATUS_KEY = 'kakisha.pushStatus'
 const status = (s: string) => {
   try {
     localStorage.setItem(STATUS_KEY, s)

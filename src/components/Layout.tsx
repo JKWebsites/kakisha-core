@@ -1,10 +1,9 @@
 import { BarChart3, Home, KanbanSquare, LogOut, Users } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useAuth } from '@/lib/auth'
 import { isProduction } from '@/lib/env'
-import { Capacitor } from '@capacitor/core'
-import { registerPush, STATUS_KEY } from '@/lib/push'
+import { registerPush } from '@/lib/push'
 import { t } from '@/lib/strings'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
@@ -25,14 +24,6 @@ export function Layout() {
   useEffect(() => {
     if (userId && !demo) void registerPush()
   }, [userId, demo])
-
-  // TEMPORARY diagnostics for the push setup
-  const [pushStatus, setPushStatus] = useState(() => localStorage.getItem(STATUS_KEY) ?? '')
-  useEffect(() => {
-    const f = () => setPushStatus(localStorage.getItem(STATUS_KEY) ?? '')
-    window.addEventListener('push-status', f)
-    return () => window.removeEventListener('push-status', f)
-  }, [])
 
   const items = [
     { to: '/', label: t.nav.home, icon: Home },
@@ -96,9 +87,6 @@ export function Layout() {
             </button>
           )}
         </header>
-        {Capacitor.isNativePlatform() && (
-          <div className="bg-slate-100 px-4 py-1 text-[11px] break-words text-slate-500">push: {pushStatus || '—'}</div>
-        )}
         <ViewAsSwitcher className="border-b border-slate-200 bg-white px-4 py-2 md:hidden" />
         {viewAs && (
           <div className="hidden bg-indigo-50 px-4 py-1.5 text-xs text-indigo-700 md:block">
