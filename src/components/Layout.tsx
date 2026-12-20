@@ -45,7 +45,7 @@ export function Layout() {
   const link = (mobile: boolean) => ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex items-center gap-3 rounded-lg text-sm font-medium transition',
-      mobile ? 'flex-auto flex-col gap-0.5 px-0.5 py-2 text-[10px] min-[380px]:text-[11px]' : 'px-3 py-2.5',
+      mobile ? 'flex-1 justify-center py-3.5' : 'px-3 py-2.5',
       isActive
         ? mobile
           ? 'text-indigo-600'
@@ -135,9 +135,8 @@ export function Layout() {
       {/* In flow and sticky (not fixed): with large system text the bar grows taller and pushes the page up instead of covering it. */}
       <nav className="safe-bottom sticky bottom-0 z-40 flex overflow-x-auto border-t border-slate-200 bg-white md:hidden">
         {items.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === '/'} className={link(true)}>
-            <Icon size={20} />
-            <span className="text-center leading-tight break-words">{label}</span>
+          <NavLink key={to} to={to} end={to === '/'} className={link(true)} aria-label={label} title={label}>
+            <Icon size={24} />
           </NavLink>
         ))}
       </nav>
