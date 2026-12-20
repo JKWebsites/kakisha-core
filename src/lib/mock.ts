@@ -20,6 +20,7 @@ const o = (
   salary_final: null,
   shipped_at: null,
   started_at: null,
+  materials_done: false,
   currency: 'GEL',
   deadline: null,
   status: 'backlog',

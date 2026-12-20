@@ -145,7 +145,7 @@ export default function SpecialistAnalytics() {
                 />
                 <Money
                   title={t.payroll.due}
-                  hint={t.payroll.owedHint}
+                  hint={t.payroll.dueHint}
                   rows={salaryOwed(orders, myPayments, effectiveUserId)}
                   tone="text-amber-600"
                 />

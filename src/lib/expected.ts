@@ -1,0 +1,19 @@
+import type { Order, OrderEntry } from '@/types'
+import { sumAmounts } from './salary'
+
+/**
+ * Materials still to be bought: planned amount minus what was already bought, for unfinished
+ * orders whose purchases are not marked as complete.
+ */
+export const expectedExpensesLeft = (orders: Order[], entries: OrderEntry[]) =>
+  sumAmounts(
+    orders
+      .filter((o) => o.status !== 'shipped' && !o.materials_done)
+      .map((o) => {
+        const spent = entries
+          .filter((e) => e.order_id === o.id && e.kind === 'material')
+          .reduce((s, e) => s + e.amount, 0)
+        return { currency: o.currency, amount: Math.max(0, o.expenses - spent) }
+      })
+      .filter((x) => x.amount > 0),
+  )

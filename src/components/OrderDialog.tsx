@@ -11,6 +11,7 @@ import {
   orderCosts,
   percentFor,
   timeConsumed,
+  toIsoDate,
 } from '@/lib/utils'
 import {
   CURRENCIES,
@@ -32,6 +33,7 @@ const empty: OrderInput = {
   price: 0,
   expenses: 0,
   salary_percent: 0,
+  started_at: null,
   currency: 'GEL',
   deadline: null,
   status: 'backlog',
@@ -123,6 +125,10 @@ export function OrderDialog({
   const [editing, setEditing] = useState(!order)
   const [form, setForm] = useState<OrderInput>(order ? { ...order } : empty)
   const [error, setError] = useState('')
+  // work start (a date): new orders start today; old orders can be given their real start
+  const [startDate, setStartDate] = useState(
+    order ? (order.started_at ? toIsoDate(new Date(order.started_at)) : '') : toIsoDate(new Date()),
+  )
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   // live sum: the `order` prop is a snapshot taken when the dialog opened
   const { data: entries = [] } = useEntries()
@@ -158,6 +164,14 @@ export function OrderDialog({
       status: form.status,
       assigned_to: form.assigned_to,
       notes: form.notes,
+      // untouched dates keep the exact stored time; specialists never change it
+      started_at: !isManager
+        ? (order?.started_at ?? null)
+        : !startDate
+          ? null
+          : order?.started_at && toIsoDate(new Date(order.started_at)) === startDate
+            ? order.started_at
+            : new Date(startDate + 'T00:00:00').toISOString(),
     }
     save.mutate(
       { input, id: order?.id },
@@ -180,6 +194,7 @@ export function OrderDialog({
   const backToView = () => {
     if (!order) return onClose()
     setForm({ ...order })
+    setStartDate(order.started_at ? toIsoDate(new Date(order.started_at)) : '')
     setError('')
     setEditing(false)
   }
@@ -204,8 +219,8 @@ export function OrderDialog({
           )}
           {isManager && (
             <>
-              <OrderEntries order={order} kind="income" />
-              <OrderEntries order={order} kind="material" />
+              <OrderEntries order={live ?? order} kind="income" />
+              <OrderEntries order={live ?? order} kind="material" />
             </>
           )}
           <SalaryPayments order={live ?? order} />
@@ -222,6 +237,7 @@ export function OrderDialog({
               <StatusBadge status={order.status} />
             </Row>
           </div>
+          {order.started_at && <Row label={t.field.startDate}>{formatTimestamp(order.started_at)}</Row>}
           {order.status === 'shipped' && order.shipped_at && (
             <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
               <Row label={t.field.endDate}>{formatTimestamp(order.shipped_at)}</Row>
@@ -315,6 +331,12 @@ export function OrderDialog({
             </Select>
           </Field>
         </div>
+
+        {isManager && (
+          <Field label={t.field.startDate}>
+            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          </Field>
+        )}
 
         <Field label={t.field.assignee}>
           <Select disabled={lock} value={form.assigned_to ?? ''} onChange={(e) => set('assigned_to', e.target.value || null)}>

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
 import { Card } from '@/components/ui'
 import { useEmployees, useEntries, useOrders, usePayments } from '@/lib/hooks'
+import { expectedExpensesLeft } from '@/lib/expected'
 import { salaryLeft, salaryPaid, sumAmounts } from '@/lib/salary'
 import { t } from '@/lib/strings'
 import { usePeriod } from '@/lib/usePeriod'
@@ -97,6 +98,13 @@ export default function Analytics() {
   }
   const amountOf = (rows: { currency: string; amount: number }[], c: string) =>
     rows.find((r) => r.currency === c)?.amount ?? 0
+  // Still to come: materials not yet bought, and what that leaves of the receivable income.
+  const expectedRows = expectedExpensesLeft(allOrders, entries)
+  const forecast = CURRENCIES.map((c) => {
+    const expenses = amountOf(expectedRows, c)
+    const profit = (totals.find((x) => x.currency === c)?.outstanding ?? 0) - amountOf(owed.rows, c) - expenses
+    return { currency: c, expenses, profit, used: expenses !== 0 || profit !== 0 }
+  }).filter((x) => x.used)
   const givenRows = salaryPaid(payments, state.range.start, state.range.end)
 
   const statusRows = STATUSES.map((s) => ({
@@ -191,8 +199,30 @@ export default function Analytics() {
               </div>
             ))
           )}
-          <div className="mt-1 text-xs text-slate-400">{t.payroll.owedHint}</div>
         </Card>
+        {(
+          [
+            { key: 'expenses', label: t.analytics.expectedExpenses, hint: t.analytics.expectedExpensesHint, tone: '' },
+            { key: 'profit', label: t.analytics.expectedProfit, hint: t.analytics.expectedProfitHint, tone: 'text-emerald-600' },
+          ] as const
+        ).map(({ key, label, hint, tone }) => (
+          <Card key={key} className="col-span-2 sm:col-span-1">
+            <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{label}</div>
+            {forecast.length === 0 ? (
+              <div className="text-2xl font-bold">—</div>
+            ) : (
+              forecast.map((x) => (
+                <div
+                  key={x.currency}
+                  className={`text-xl font-bold break-words sm:text-2xl ${x[key] < 0 ? 'text-red-600' : tone}`}
+                >
+                  {formatMoney(x[key], x.currency)}
+                </div>
+              ))
+            )}
+            <div className="mt-1 text-xs text-slate-400">{hint}</div>
+          </Card>
+        ))}
         <Card className="col-span-2 sm:col-span-1">
           <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{t.analytics.orders}</div>
           <div className="text-2xl font-bold">{orders.length}</div>

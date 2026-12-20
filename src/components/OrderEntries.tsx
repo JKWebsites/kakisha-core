@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useAddEntry, useDeleteEntry, useEntries } from '@/lib/hooks'
+import { useAddEntry, useDeleteEntry, useEntries, useSetMaterialsDone } from '@/lib/hooks'
 import { t } from '@/lib/strings'
 import { formatDate, formatMoney, toIsoDate } from '@/lib/utils'
 import type { EntryKind, Order, OrderEntry } from '@/types'
@@ -10,6 +10,7 @@ export function OrderEntries({ order, kind }: { order: Order; kind: EntryKind })
   const { data: entries = [], error: loadError } = useEntries()
   const add = useAddEntry()
   const del = useDeleteEntry()
+  const setDone = useSetMaterialsDone()
   const [adding, setAdding] = useState(false)
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState('')
@@ -22,6 +23,8 @@ export function OrderEntries({ order, kind }: { order: Order; kind: EntryKind })
   const total = rows.reduce((s, e) => s + e.amount, 0)
   const left = Math.max(0, order.price - total)
   const over = kind === 'income' && Number(amount) > left
+  // materials: plan vs bought; the rest still counts as expected until marked complete
+  const planLeft = Math.max(0, order.expenses - total)
 
   const open = () => {
     setAmount('')
@@ -52,6 +55,21 @@ export function OrderEntries({ order, kind }: { order: Order; kind: EntryKind })
         <span className="text-slate-500">{text.total}</span>
         <span className="font-bold">{formatMoney(total, order.currency)}</span>
       </div>
+
+      {kind === 'material' && (
+        <>
+          <div className="flex justify-between gap-3">
+            <span className="text-slate-500">{t.entry.planned}</span>
+            <span className="font-medium">{formatMoney(order.expenses, order.currency)}</span>
+          </div>
+          <div className="flex justify-between gap-3">
+            <span className="text-slate-500">{t.entry.expectedLeft}</span>
+            <span className={order.materials_done ? 'font-medium text-slate-400' : 'font-medium text-amber-600'}>
+              {formatMoney(order.materials_done ? 0 : planLeft, order.currency)}
+            </span>
+          </div>
+        </>
+      )}
 
       {rows.length > 0 && (
         <ul className="divide-y divide-slate-100 border-t border-slate-200">
@@ -101,6 +119,31 @@ export function OrderEntries({ order, kind }: { order: Order; kind: EntryKind })
         <Button type="button" variant="secondary" onClick={open}>
           {text.add}
         </Button>
+      )}
+      {kind === 'material' && !adding && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2">
+          {order.materials_done ? (
+            <>
+              <span className="text-xs text-emerald-600">{t.entry.done}</span>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={setDone.isPending}
+                onClick={() => setDone.mutate({ id: order.id, done: false })}
+              >
+                {t.entry.reopen}
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              disabled={setDone.isPending}
+              onClick={() => setDone.mutate({ id: order.id, done: true })}
+            >
+              {t.entry.markDone}
+            </Button>
+          )}
+        </div>
       )}
       {(error || loadError) && <p className="text-red-600">{error || loadError?.message}</p>}
 

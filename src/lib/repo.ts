@@ -88,16 +88,17 @@ const shippedAt = (prev: Order | undefined, status: Order['status']) =>
   status !== 'shipped' ? null : prev?.status === 'shipped' ? prev.shipped_at : new Date().toISOString()
 
 /** Demo-mode twin of the same trigger's work-start rule. */
-const startedAt = (prev: Order | undefined, status: Order['status']) => {
-  if (status === 'backlog' || status === 'todo') return null
+const startedAt = (prev: Order | undefined, status: Order['status'], given?: string | null) => {
   const working = status === 'in_progress' || status === 'review'
-  const fresh = !prev || prev.status === 'backlog' || prev.status === 'todo'
-  return prev?.started_at ?? (working && fresh ? new Date().toISOString() : null)
+  if (!prev) return given ?? (working ? new Date().toISOString() : null)
+  if (given !== undefined && given !== prev.started_at) return given // edited by hand
+  const fresh = prev.status === 'backlog' || prev.status === 'todo'
+  return prev.started_at ?? (working && fresh ? new Date().toISOString() : null)
 }
 
-const stamps = (prev: Order | undefined, status: Order['status']) => ({
+const stamps = (prev: Order | undefined, status: Order['status'], given?: string | null) => ({
   shipped_at: shippedAt(prev, status),
-  started_at: startedAt(prev, status),
+  started_at: startedAt(prev, status, given),
 })
 
 const fail = (error: { message: string } | null) => {
@@ -111,6 +112,7 @@ const normalize = (r: Order): Order => ({
   paid: Number(r.paid ?? 0),
   salary_percent: Number(r.salary_percent ?? 0),
   salary_final: r.salary_final == null ? null : Number(r.salary_final),
+  materials_done: Boolean(r.materials_done),
   shipped_at: r.shipped_at ?? null,
   started_at: r.started_at ?? null,
   description: r.description ?? '',
@@ -140,7 +142,7 @@ export const repo = {
                   ...o,
                   ...input,
                   salary_final: input.assigned_to === o.assigned_to ? o.salary_final : null,
-                  ...stamps(o, input.status),
+                  ...stamps(o, input.status, input.started_at),
                 }
               : o,
           ),
@@ -150,9 +152,10 @@ export const repo = {
           ...input,
           paid: 0,
           salary_final: null,
+          materials_done: false,
           id: crypto.randomUUID(),
           created_at: new Date().toISOString(),
-          ...stamps(undefined, input.status),
+          ...stamps(undefined, input.status, input.started_at),
         }
         write(KEY_ORDERS, [created, ...list])
       }
@@ -162,6 +165,16 @@ export const repo = {
       ? supabase.from('orders').update(input).eq('id', id)
       : supabase.from('orders').insert(input)
     fail((await q).error)
+  },
+
+  /** Marks that all materials of an order are bought (or not). */
+  async setMaterialsDone(id: string, done: boolean): Promise<void> {
+    if (!supabase) {
+      const list = read<Order>(KEY_ORDERS, seedOrders)
+      write(KEY_ORDERS, list.map((o) => (o.id === id ? { ...o, materials_done: done } : o)))
+      return
+    }
+    fail((await supabase.from('orders').update({ materials_done: done }).eq('id', id)).error)
   },
 
   /** Closes an order's salary at the agreed amount; null reopens it. */

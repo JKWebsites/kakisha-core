@@ -87,6 +87,14 @@ export const useDeleteOrder = () => {
   })
 }
 
+export const useSetMaterialsDone = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, done }: { id: string; done: boolean }) => repo.setMaterialsDone(id, done),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['orders'] }),
+  })
+}
+
 export const useSetSalaryFinal = () => {
   const qc = useQueryClient()
   return useMutation({

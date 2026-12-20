@@ -33,10 +33,12 @@ export interface Order {
   shipped_at: string | null
   /** When work began; set by the database, null if never tracked. */
   started_at: string | null
+  /** All materials of the order are bought (real spending may differ from the plan). */
+  materials_done: boolean
 }
 
 /** paid is not typed in: it is the sum of the order's income entries. */
-export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'started_at' | 'paid' | 'salary_final'>
+export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'paid' | 'salary_final' | 'materials_done'>
 
 export type SalaryType = 'fixed' | 'percent'
 
