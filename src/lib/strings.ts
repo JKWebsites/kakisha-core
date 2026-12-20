@@ -80,7 +80,7 @@ export const t = {
     emptyColumn: 'ცარიელია',
     loading: 'იტვირთება...',
     overdue: 'ვადაგადაცილებული',
-    dueToday: 'ბოლო დღეა',
+    dueToday: 'ვადა დღეს',
     daysLeft: (n: number) => `დარჩა ${n} დღე`,
     daysLate: (n: number) => `${n} დღით გადაცილებული`,
     noDeadline: 'ვადის გარეშე',

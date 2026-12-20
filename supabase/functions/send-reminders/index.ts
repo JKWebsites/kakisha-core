@@ -7,8 +7,8 @@ const sa = JSON.parse(Deno.env.get('FCM_SERVICE_ACCOUNT') ?? '{}')
 
 const MONTHS = ['იან', 'თებ', 'მარ', 'აპრ', 'მაი', 'ივნ', 'ივლ', 'აგვ', 'სექ', 'ოქტ', 'ნოე', 'დეკ']
 const dayNumber = (iso: string) => Math.floor(Date.parse(iso + 'T00:00:00Z') / 86_400_000)
-// "1 day left" = the deadline day itself, so 7 / 3 / 2 / 1 left = 6 / 2 / 1 / 0 days away.
-const REMIND_AT = new Set([6, 2, 1, 0])
+// Days until the deadline, as on the cards: 1 = tomorrow, 0 = due today.
+const REMIND_AT = new Set([7, 3, 2, 1, 0])
 
 const b64 = (data: string | ArrayBuffer) => {
   const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data)
@@ -77,8 +77,8 @@ Deno.serve(async (req) => {
       away < 0
         ? `${o.name} — ${-away} დღით გადაცილებულია`
         : away === 0
-          ? `${o.name} — ბოლო დღეა (${d} ${MONTHS[m - 1]})`
-          : `${o.name} — დარჩა ${away + 1} დღე (${d} ${MONTHS[m - 1]})`
+          ? `${o.name} — ვადა დღეს`
+          : `${o.name} — დარჩა ${away} დღე (${d} ${MONTHS[m - 1]})`
     const who = new Set<string>((bosses ?? []).map((b) => b.id))
     if (o.assigned_to) who.add(o.assigned_to)
     for (const id of who) lines.set(id, [...(lines.get(id) ?? []), { late: away, text }])
