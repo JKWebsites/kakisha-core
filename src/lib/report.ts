@@ -1,5 +1,5 @@
 import type { Currency, Employee, Order, SpecialistReport } from '@/types'
-import { CURRENCIES } from '@/types'
+import { CURRENCIES, isDead } from '@/types'
 import { daysUntil, orderCosts } from './utils'
 
 const byCurrency = (rows: Order[]): { currency: Currency; amount: number }[] =>
@@ -27,13 +27,13 @@ export function buildSpecialistReport(
     return ts >= start.getTime() && ts <= end.getTime()
   }
   const mine = orders.filter((o) => o.assigned_to === userId)
-  const open = mine.filter((o) => o.status !== 'shipped')
+  const open = mine.filter((o) => o.status !== 'shipped' && !isDead(o.status))
   const me = employees.find((e) => e.id === userId)
 
   const team = employees
     .filter((e) => e.role === 'specialist')
     .map((e) => {
-      const rows = orders.filter((o) => o.assigned_to === e.id && inRange(o))
+      const rows = orders.filter((o) => o.assigned_to === e.id && inRange(o) && !isDead(o.status))
       return {
         id: e.id,
         name: e.full_name,
