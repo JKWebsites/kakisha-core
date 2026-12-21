@@ -12,7 +12,7 @@ const o = (
   n: number,
   p: Partial<Order> & Pick<Order, 'name' | 'customer_name' | 'price'>,
 ): Order => ({
-  id: `o${n}`,
+  id: `K-26-${String(n).padStart(4, '0')}`,
   description: '',
   expenses: 0,
   paid: 0,

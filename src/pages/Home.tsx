@@ -40,6 +40,7 @@ export default function Home() {
       .filter(
         (o) =>
           !q ||
+          o.id.toLowerCase().includes(q) ||
           o.name.toLowerCase().includes(q) ||
           o.customer_name.toLowerCase().includes(q),
       )

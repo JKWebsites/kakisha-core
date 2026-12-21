@@ -18,15 +18,25 @@ import { supabase } from './supabase'
 import { t } from './strings'
 
 const KEY_ORDERS = 'kakisha.orders'
+
+/** Demo twin of the database trigger: K-<year>-<counter per year>, year of the order date. */
+function nextOrderId(list: Order[], startedAt?: string | null): string {
+  const yy = String(new Date(startedAt ?? Date.now()).getFullYear() % 100).padStart(2, '0')
+  const used = list
+    .map((o) => /^K-(\d{2})-(\d+)$/.exec(o.id))
+    .filter((m): m is RegExpExecArray => !!m && m[1] === yy)
+    .map((m) => Number(m[2]))
+  return `K-${yy}-${String(Math.max(0, ...used) + 1).padStart(4, '0')}`
+}
 const KEY_EMPLOYEES = 'kakisha.employees'
 const KEY_PAYMENTS = 'kakisha.payments'
 const noPayments = (): SalaryPayment[] => []
 const KEY_ENTRIES = 'kakisha.entries'
 const KEY_NOTES = 'kakisha.notifications'
 const seedNotes = (): AppNotification[] => [
-  ['o1', '2 დღით გადაცილებულია', 0],
-  ['o2', 'დარჩა 2 დღე', 1],
-  ['o3', 'ვადა დღეს', 2],
+  ['K-26-0001', '2 დღით გადაცილებულია', 0],
+  ['K-26-0002', 'დარჩა 2 დღე', 1],
+  ['K-26-0003', 'ვადა დღეს', 2],
 ].map(([order_id, text, n]) => {
   const name = seedOrders().find((x) => x.id === order_id)?.name ?? ''
   return {
@@ -159,7 +169,7 @@ export const repo = {
           salary_final: null,
           materials_done: false,
           refund_done: false,
-          id: crypto.randomUUID(),
+          id: nextOrderId(list, input.started_at),
           created_at: new Date().toISOString(),
           ...stamps(undefined, input.status, input.started_at, input.shipped_at),
         }

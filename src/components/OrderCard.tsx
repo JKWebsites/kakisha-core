@@ -51,6 +51,7 @@ export function OrderCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
         <div className="min-w-[8rem] flex-1">
+          <p className="font-mono text-xs text-slate-400">{order.id}</p>
           <h3 className="line-clamp-2 font-semibold break-words">{order.name}</h3>
           <p className="line-clamp-2 text-sm break-words text-slate-500">{order.customer_name}</p>
         </div>

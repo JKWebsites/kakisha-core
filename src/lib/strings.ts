@@ -40,6 +40,7 @@ export const t = {
   },
   field: {
     name: 'დასახელება',
+    orderNo: 'შეკვეთის ნომერი',
     customer: 'კლიენტის სახელი და გვარი',
     description: 'აღწერა',
     price: 'ფასი',

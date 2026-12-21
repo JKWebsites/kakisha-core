@@ -222,6 +222,9 @@ export function OrderDialog({
     return (
       <Modal title={order.name} onClose={onClose}>
         <dl className="space-y-3">
+          <Row label={t.field.orderNo}>
+            <span className="font-mono">{order.id}</span>
+          </Row>
           <Row label={t.field.customer}>{order.customer_name}</Row>
           <Row label={t.field.description}>{order.description}</Row>
           {isManager && !isDead(order.status) && (
@@ -285,6 +288,11 @@ export function OrderDialog({
   return (
     <Modal title={order ? order.name : t.action.newOrder} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
+        {order && (
+          <p className="text-sm text-slate-500">
+            {t.field.orderNo}: <span className="font-mono">{order.id}</span>
+          </p>
+        )}
         <Field label={t.field.name}>
           <Input required disabled={lock} value={form.name} onChange={(e) => set('name', e.target.value)} />
         </Field>

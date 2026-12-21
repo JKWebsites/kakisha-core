@@ -14,6 +14,7 @@ Open `http://localhost:5174` in the built-in browser. Demo data is in localStora
    - `ALTER TYPE ... ADD VALUE` must run **alone**, before any SQL that uses the new value.
    - Updates from the SQL editor are blocked by the specialist guard trigger. Wrap data fixes in `begin; select set_config('app.claiming','1',true); ...; commit;`.
    - Every migration also goes into `supabase/migrations/NNN_name.sql` and `supabase/schema.sql`.
+   - For a risky change (types, keys), rehearse first: run the script with a final `do $$ ... raise exception 'OK %', summary; end $$;` instead of `commit`, so it rolls back and shows the checks.
    - Check the result afterwards (row counts, columns, triggers) and report it.
 
 ## Deploy the reminder function

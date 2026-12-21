@@ -15,6 +15,9 @@ Specialist limits are enforced in the database by the `restrict_specialist_updat
 Board flow (kanban columns, one step at a time): `backlog` -> `todo` -> `in_progress` -> `review` ("მონტაჟი") -> `shipped` ("დასრულებული"; hidden from the board after 14 days).
 Dead statuses: `cancelled`, `problem`. Managers set them; they are not on the board; `isDead()` in `src/types.ts`. Dead orders drop out of expected income/expenses/salary, home counters, reminders and the specialist report, but stay in lists and the status chart.
 
+## Order id
+`orders.id` is text like `K-26-0042`: year of the order date, then a counter per year (`order_counters`). The trigger `orders_assign_id` sets it on insert (the client cannot choose it) and `orders_keep_id` refuses any change, so it is unique, never edited and never reused. Child tables (`salary_payments`, `order_entries`, `notifications`) reference it with `on update cascade`. Demo mode mimics it in `nextOrderId` (`src/lib/repo.ts`). Home search matches it. Before migration 023 ids were uuids; the old rows are copied in schema `backup_before_ids` (safe to drop once the owner is sure).
+
 ## Dates on an order
 - `started_at` = **order date**, the day the order was taken (editable, default today, may be back-dated for old orders). Analytics counts "orders in period" by it (falls back to `created_at`).
 - `deadline` = due date. A due date of today shows "ვადა დღეს"; tomorrow is "1 day left".
