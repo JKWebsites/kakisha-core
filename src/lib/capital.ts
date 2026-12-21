@@ -64,9 +64,6 @@ export function buildLedger(
   return rows.sort((a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1))
 }
 
-const sum = (rows: LedgerRow[], pick: (r: LedgerRow) => boolean) =>
-  rows.filter(pick).reduce((s, r) => s + Math.abs(r.amount), 0)
-
 /** Capital figures per currency; `from`/`to` (ISO dates) limit only the period part. */
 export function capitalSummary(
   ledger: LedgerRow[],
@@ -94,18 +91,16 @@ export function capitalSummary(
     const salaryDue = owedLeft.filter((x) => x.currency === currency).reduce((s, x) => s + x.amount, 0)
     const refundLeft = refunds.find((x) => x.currency === currency)?.refundLeft ?? 0
     const materialsLeft = pick(expected, currency)
-    const withdrawn = sum(inPeriod, (r) => r.source === 'capital' && r.kind === 'withdrawal')
-    // profit of the period: money in from clients minus materials, salary and general costs
-    const profit = inPeriod
-      .filter((r) => !(r.source === 'capital' && (r.kind === 'withdrawal' || r.kind === 'deposit')))
-      .reduce((s, r) => s + r.amount, 0)
+    // every known transaction of the period: what came in and what went out
+    const income = inPeriod.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0)
+    const outcome = inPeriod.filter((r) => r.amount < 0).reduce((s, r) => s - r.amount, 0)
     return {
       currency,
       total,
       advances,
       safe: total - salaryDue - refundLeft - materialsLeft,
-      withdrawn,
-      profit,
+      income,
+      outcome,
       used: mine.length > 0,
     }
   }).filter((x) => x.used)

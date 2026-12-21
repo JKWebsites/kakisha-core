@@ -2,8 +2,9 @@ import { Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { OrderCard } from '@/components/OrderCard'
 import { OrderDialog } from '@/components/OrderDialog'
-import { Button, Card, Input, Select } from '@/components/ui'
+import { Button, Card, Input, Pager, Select } from '@/components/ui'
 import { useAuth } from '@/lib/auth'
+import { usePaging } from '@/lib/usePaging'
 import { t } from '@/lib/strings'
 import { daysUntil } from '@/lib/utils'
 import { useVisibleOrders } from '@/lib/useVisibleOrders'
@@ -53,6 +54,8 @@ export default function Home() {
         return (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')
       })
   }, [orders, query, status, isManager])
+
+  const paging = usePaging(filtered, 12, `${query}|${status}`)
 
   const tiles = [
     { label: t.stats.active, value: stats.active, tone: 'text-slate-900' },
@@ -116,17 +119,20 @@ export default function Home() {
         <p className="py-10 text-center text-slate-500">{t.msg.noOrders}</p>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((o) => (
-          <OrderCard
-            key={o.id}
-            order={o}
-            assigneeName={nameOf(o.assigned_to)}
-            showPrice={isManager}
-            className={isFresh(o) ? 'bg-indigo-50/60 ring-indigo-300' : undefined}
-            onClick={() => setEditing(o)}
-          />
-        ))}
+      <div ref={paging.listRef} className="scroll-mt-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {paging.items.map((o) => (
+            <OrderCard
+              key={o.id}
+              order={o}
+              assigneeName={nameOf(o.assigned_to)}
+              showPrice={isManager}
+              className={isFresh(o) ? 'bg-indigo-50/60 ring-indigo-300' : undefined}
+              onClick={() => setEditing(o)}
+            />
+          ))}
+        </div>
+        <Pager page={paging.page} pages={paging.pages} onChange={paging.setPage} />
       </div>
 
       {(creating || editing) && (

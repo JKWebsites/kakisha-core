@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Info } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type {
   ButtonHTMLAttributes,
@@ -8,6 +8,7 @@ import type {
   TextareaHTMLAttributes,
 } from 'react'
 import { useBackLayer } from '@/lib/backLayer'
+import { t } from '@/lib/strings'
 import { cn } from '@/lib/utils'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
@@ -56,6 +57,34 @@ export function Field({ label, children }: { label: string; children: ReactNode 
       <span className="text-xs font-medium text-slate-600">{label}</span>
       {children}
     </label>
+  )
+}
+
+/** Previous / next buttons with "page / pages"; renders nothing when there is one page. */
+export function Pager({
+  page,
+  pages,
+  onChange,
+}: {
+  page: number
+  pages: number
+  onChange: (page: number) => void
+}) {
+  if (pages <= 1) return null
+  return (
+    <div className="flex items-center justify-center gap-3 py-2">
+      <Button type="button" variant="secondary" disabled={page === 0} onClick={() => onChange(page - 1)}>
+        <ChevronLeft size={16} />
+        {t.pager.prev}
+      </Button>
+      <span className="text-sm text-slate-600">
+        {page + 1} / {pages}
+      </span>
+      <Button type="button" variant="secondary" disabled={page >= pages - 1} onClick={() => onChange(page + 1)}>
+        {t.pager.next}
+        <ChevronRight size={16} />
+      </Button>
+    </div>
   )
 }
 

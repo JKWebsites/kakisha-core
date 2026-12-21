@@ -44,7 +44,11 @@ Analytics cards (`src/pages/Analytics.tsx`, helpers in `src/lib/expected.ts`, `s
 Manager/developer only (route guard, menu, and RLS on the table). `capital_entries` holds money that belongs to no order: `withdrawal` (family purse etc.), `deposit`, `expense` (rent, utilities, tools, transport), each with a category key (labels in `t.capital.categories`), per currency, no editing (delete and re-enter). The app starts from zero: the owner records one big withdrawal in category `before_app` ("ადრე გახარჯული") for money already spent before the app.
 - There is no ledger table or view. `buildLedger` merges `order_entries`, `salary_payments` and `capital_entries` in the browser into one signed, dated list (the history on the page).
 - **Capital in hand** = income + buyout + deposits - refunds - materials - salary paid - withdrawals - expenses (all time, per currency). **Customer advances** = `paid` on unfinished live orders. **Safe to withdraw** = capital - all unpaid salary (finished orders and the upcoming part of unfinished ones) - refunds still owed - expected materials. Money still to be received is not counted.
-- Period part: withdrawn, and profit = all non-owner movements in the period (received - materials - salary - general expenses).
+- Period part: **income** = sum of all incoming ledger rows in the period (client payments, buyouts, deposits); **outcome** = sum of all outgoing rows (materials, salary, refunds, general expenses, withdrawals). It is a plain total of known transactions, not profit.
+- The history list is paged, 20 rows per page.
+
+## Paging
+Long lists are paged with `usePaging` (`src/lib/usePaging.ts`, resets to page 1 when its key changes, scrolls the list top into view) and the `Pager` component in `ui.tsx`. Used on the Home order list (12 per page; the key is the search text and status filter) and the Capital history (20 per page). The Kanban board is not paged.
 
 ## Navigation
 Main pages (Home, Analytics, Kanban) are in the sidebar and the phone bottom bar. Management pages (Employees, Capital) are in the sidebar and, on phones, in a menu drawer (hamburger in the top bar, managers and developer only; specialists see neither the button nor the pages). The drawer is a back-button layer; its links navigate after a short delay because closing a layer rewinds history (`goFromMenu` in `Layout.tsx`).

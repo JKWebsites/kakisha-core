@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
-import { Button, Card, ConfirmDialog, Field, HintButton, Input, Modal, ModalFooter, Select } from '@/components/ui'
+import { Button, Card, ConfirmDialog, Field, HintButton, Input, Modal, ModalFooter, Pager, Select } from '@/components/ui'
 import { buildLedger, capitalSummary, type LedgerRow } from '@/lib/capital'
 import {
   useAddCapital,
@@ -13,6 +13,7 @@ import {
   usePayments,
 } from '@/lib/hooks'
 import { t } from '@/lib/strings'
+import { usePaging } from '@/lib/usePaging'
 import { usePeriod } from '@/lib/usePeriod'
 import { cn, formatDate, formatMoney, toIsoDate } from '@/lib/utils'
 import { CURRENCIES, type CapitalKind, type Currency } from '@/types'
@@ -135,6 +136,7 @@ export default function Capital() {
   const from = toIsoDate(state.range.start)
   const to = toIsoDate(state.range.end)
   const rows = capitalSummary(ledger, orders, entries, payments, employees, from, to)
+  const paging = usePaging(ledger, 20)
 
   return (
     <div className="space-y-4">
@@ -186,8 +188,8 @@ export default function Capital() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {(
             [
-              { key: 'withdrawn', label: t.capital.withdrawn, hint: '' },
-              { key: 'profit', label: t.capital.profit, hint: t.capital.profitHint },
+              { key: 'income', label: t.capital.income, hint: t.capital.incomeHint },
+              { key: 'outcome', label: t.capital.outcome, hint: t.capital.outcomeHint },
             ] as const
           ).map(({ key, label, hint }) => (
             <Card key={key}>
@@ -212,8 +214,9 @@ export default function Capital() {
       {ledger.length === 0 ? (
         <p className="text-slate-500">{t.capital.empty}</p>
       ) : (
+        <div ref={paging.listRef} className="scroll-mt-4">
         <Card className="divide-y divide-slate-100 p-0">
-          {ledger.slice(0, 200).map((r) => (
+          {paging.items.map((r) => (
             <div key={r.key} className="flex items-center gap-3 px-4 py-2.5 text-sm">
               <div className="min-w-0 flex-1">
                 <div className="font-medium break-words">{rowTitle(r)}</div>
@@ -234,6 +237,8 @@ export default function Capital() {
             </div>
           ))}
         </Card>
+        <Pager page={paging.page} pages={paging.pages} onChange={paging.setPage} />
+        </div>
       )}
 
       {adding && <AddDialog onClose={() => setAdding(false)} />}
