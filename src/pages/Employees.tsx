@@ -22,6 +22,7 @@ function EmployeeDialog({
     full_name: employee?.full_name ?? '',
     email: employee?.email ?? '',
     role: (employee?.role ?? 'specialist') as Role,
+    active: employee?.active ?? true,
     salary_type: (employee?.salary_type ?? 'fixed') as SalaryType,
     salary_value: employee?.salary_value ?? 0,
   })
@@ -53,6 +54,16 @@ function EmployeeDialog({
             )}
           </Select>
         </Field>
+        <Field label={t.worker.status}>
+          <Select
+            value={form.active ? 'active' : 'inactive'}
+            onChange={(e) => setForm({ ...form, active: e.target.value === 'active' })}
+          >
+            <option value="active">{t.worker.active}</option>
+            <option value="inactive">{t.worker.inactive}</option>
+          </Select>
+        </Field>
+        {!form.active && <p className="text-xs text-slate-500">{t.worker.inactiveHint}</p>}
         <div className="space-y-3 rounded-xl bg-slate-50 p-3">
           <div className="text-sm font-semibold">{t.salary.title}</div>
           <Field label={t.salary.type}>
@@ -115,11 +126,11 @@ export default function Employees() {
       {isLoading && <p className="text-slate-500">{t.msg.loading}</p>}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {employees.map((e) => (
+        {[...employees].sort((a, b) => Number(b.active) - Number(a.active)).map((e) => (
           <Card
             key={e.id}
             onClick={isManager ? () => setEditing(e) : undefined}
-            className={isManager ? 'cursor-pointer hover:ring-indigo-300' : ''}
+            className={`${isManager ? 'cursor-pointer hover:ring-indigo-300' : ''} ${e.active ? '' : 'opacity-60'}`}
           >
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700">
@@ -129,7 +140,12 @@ export default function Employees() {
                 <div className="font-semibold break-words">{e.full_name}</div>
                 <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{e.email}</div>
               </div>
-              <div className="shrink-0 text-xs text-slate-500">{t.role[e.role]}</div>
+              <div className="shrink-0 text-right text-xs text-slate-500">
+                <div>{t.role[e.role]}</div>
+                {!e.active && (
+                  <div className="mt-1 rounded-full bg-slate-200 px-2 py-0.5 text-slate-600">{t.worker.inactive}</div>
+                )}
+              </div>
             </div>
           </Card>
         ))}

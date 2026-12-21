@@ -106,6 +106,8 @@ export interface Employee {
   full_name: string
   email: string
   role: Role
+  /** false = no longer works here: hidden from the assignee list, kept in history. */
+  active: boolean
   /** Agreed pay. fixed = monthly amount (GEL); percent = share of each order's price. Managers only. */
   salary_type: SalaryType
   salary_value: number

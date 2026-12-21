@@ -9,6 +9,8 @@ Stack: Vite + React 19 + TypeScript, Tailwind v4, React Router, TanStack Query, 
 | `developer` | Manager rights, plus "view as" a specialist (`ViewAsSwitcher`). The owner uses this. |
 | `specialist` | Sees own and unassigned orders; may change status (one step) and notes, and claim an order. No money fields. Own analytics via `specialist_report` (counts and own pay only). |
 
+**Worker status:** `profiles.active` (default true; managers set it in the employee dialog). Inactive people are dimmed with a badge on the Employees page and hidden from the order assignee list (unless already assigned to that order). Their orders, salary and history are unchanged. It does **not** block sign-in and does not stop reminders yet.
+
 Specialist limits are enforced in the database by the `restrict_specialist_updates` trigger, not only in the UI. **A new column or status must be added to that trigger.**
 
 ## Order statuses

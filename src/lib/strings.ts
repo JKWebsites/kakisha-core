@@ -28,6 +28,12 @@ export const t = {
     cancelled: 'გაუქმებულია',
     problem: 'პრობლემური',
   } satisfies Record<Status, string>,
+  worker: {
+    status: 'სტატუსი',
+    active: 'აქტიური',
+    inactive: 'არააქტიური',
+    inactiveHint: 'არააქტიური თანამშრომელი აღარ ჩანს შეკვეთის მინიჭების სიაში. არსებული შეკვეთები და ხელფასი უცვლელი რჩება.',
+  },
   role: {
     manager: 'მენეჯერი',
     specialist: 'სპეციალისტი',

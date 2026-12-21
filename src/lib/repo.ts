@@ -364,6 +364,7 @@ export const repo = {
     if (!supabase) {
       return read<Employee>(KEY_EMPLOYEES, seedEmployees).map((e) => ({
         ...e,
+        active: e.active !== false,
         salary_type: e.salary_type ?? 'fixed',
         salary_value: Number(e.salary_value ?? 0),
       }))
@@ -429,6 +430,7 @@ export const repo = {
       full_name: string
       email: string
       role: Role
+      active: boolean
       salary_type: SalaryType
       salary_value: number
     },
@@ -448,7 +450,7 @@ export const repo = {
       (
         await supabase
           .from('profiles')
-          .update({ full_name: input.full_name, role: input.role })
+          .update({ full_name: input.full_name, role: input.role, active: input.active })
           .eq('id', id)
       ).error,
     )
