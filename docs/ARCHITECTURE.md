@@ -1,0 +1,49 @@
+# Architecture
+
+Stack: Vite + React 19 + TypeScript, Tailwind v4, React Router, TanStack Query, supabase-js, dnd-kit, Capacitor 9 (Android wrapper that loads the live site). Backend is Supabase (Postgres, Auth, one Edge Function, pg_cron). With no `VITE_SUPABASE_*` variables the app runs in **demo mode** on localStorage (`src/lib/repo.ts` has a demo twin of every call).
+
+## Roles
+| Role | Can do |
+|---|---|
+| `manager` | Everything: all orders, money, salaries, employees, analytics. |
+| `developer` | Manager rights, plus "view as" a specialist (`ViewAsSwitcher`). The owner uses this. |
+| `specialist` | Sees own and unassigned orders; may change status (one step) and notes, and claim an order. No money fields. Own analytics via `specialist_report` (counts and own pay only). |
+
+Specialist limits are enforced in the database by the `restrict_specialist_updates` trigger, not only in the UI. **A new column or status must be added to that trigger.**
+
+## Order statuses
+Board flow (kanban columns, one step at a time): `backlog` -> `todo` -> `in_progress` -> `review` ("მონტაჟი") -> `shipped` ("დასრულებული"; hidden from the board after 14 days).
+Dead statuses: `cancelled`, `problem`. Managers set them; they are not on the board; `isDead()` in `src/types.ts`. Dead orders drop out of expected income/expenses/salary, home counters, reminders and the specialist report, but stay in lists and the status chart.
+
+## Dates on an order
+- `started_at` = **order date**, the day the order was taken (editable, default today, may be back-dated for old orders). Analytics counts "orders in period" by it (falls back to `created_at`).
+- `deadline` = due date. A due date of today shows "ვადა დღეს"; tomorrow is "1 day left".
+- `shipped_at` = end date, stamped when the order reaches `shipped`, editable by managers, cleared when it leaves `shipped`.
+
+## Money
+Every amount has a currency (GEL/USD/EUR) and totals are always per currency.
+- `orders.price`, `orders.expenses` (planned materials), `orders.salary_percent` (locked when assigned), `orders.salary_final` (agreed salary after "close salary"; null means price x percent; reset when the assignee changes).
+- `order_entries` (dated log): `income` (client paid; the sum is `paid`), `material` (bought), `refund` (returned to client), `buyout` (money gained from reselling a dead order's goods).
+- `salary_payments`: salary handed to a worker (advances and settlement).
+- Order flags: `materials_done` (buying finished, rest of the plan stops counting), `refund_done`, `refund_due` (planned refund).
+
+Analytics cards (`src/pages/Analytics.tsx`, helpers in `src/lib/expected.ts`, `salary.ts`, `utils.ts`):
+- **Received** = income + buyout - refund, by the day the money moved. **Total expense** = materials + salary paid. **Profit** = received - expense.
+- **Outstanding income** = unpaid price of live orders (dead orders excluded).
+- **Salary owed** = unpaid salary of live orders: finished part plus upcoming part from unfinished orders, minus payments.
+- **Expected expenses** = planned materials minus bought, on unfinished live orders, 0 when `materials_done`.
+- **Refund still owed** = `refund_due` minus returned, 0 when `refund_done`.
+- **Expected profit** = outstanding income - salary owed - expected expenses - refund owed.
+
+## Tables (see `supabase/schema.sql`, append-only history)
+`profiles`, `orders`, `salary_agreements`, `salary_payments`, `order_entries`, `push_tokens`, `reminder_runs`, `notifications`. Row security is on; the guard triggers also keep `paid`, `shipped_at` and similar fields consistent. Migrations are numbered in `supabase/migrations/`.
+
+## Notifications
+- Edge Function `supabase/functions/send-reminders`, called daily at 10:00 Tbilisi time by pg_cron. Reminds 7, 3, 2, 1 days before, on the due day, then daily while overdue. One push per person (worker plus managers/developer; unassigned orders go to managers only). Skips `shipped` and dead orders. Also writes `notifications` rows (read by the bell page, deleted 30 days after reading).
+- Phones register an FCM token on sign-in (`src/lib/push.ts`, `register_push_token`). Firebase project `kakisha-core`; the service-account key is a Supabase secret (`FCM_SERVICE_ACCOUNT`) that only the owner handles.
+
+## Android
+Capacitor loads the develop site (`capacitor.config.ts`, server url). Web changes need no new APK; native plugin changes do (push notifications, `@capacitor/app` for the back button, `src/lib/nativeBack.ts`). Dialogs register with `src/lib/backLayer.ts` so the back button closes them.
+
+## Source map
+`src/pages` screens; `src/components` shared UI (`OrderDialog`, `OrderEntries`, `RefundBuyout`, `SalaryPayments`, `ui.tsx`); `src/lib` logic (`repo.ts` data access incl. demo twin, `hooks.ts` queries, `strings.ts` all Georgian text, `mock.ts` demo data).
