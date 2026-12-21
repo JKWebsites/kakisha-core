@@ -90,7 +90,8 @@ export function capitalSummary(
     const advances = orders
       .filter((o) => o.currency === currency && o.status !== 'shipped' && !isDead(o.status))
       .reduce((s, o) => s + o.paid, 0)
-    const salaryDue = owedLeft.filter((x) => x.currency === currency && x.done).reduce((s, x) => s + x.amount, 0)
+    // salary still unpaid on finished orders and the part that will fall due on unfinished ones
+    const salaryDue = owedLeft.filter((x) => x.currency === currency).reduce((s, x) => s + x.amount, 0)
     const refundLeft = refunds.find((x) => x.currency === currency)?.refundLeft ?? 0
     const materialsLeft = pick(expected, currency)
     const withdrawn = sum(inPeriod, (r) => r.source === 'capital' && r.kind === 'withdrawal')

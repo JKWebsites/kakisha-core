@@ -43,7 +43,7 @@ Analytics cards (`src/pages/Analytics.tsx`, helpers in `src/lib/expected.ts`, `s
 ## Capital (`src/pages/Capital.tsx`, logic in `src/lib/capital.ts`)
 Manager/developer only (route guard, menu, and RLS on the table). `capital_entries` holds money that belongs to no order: `withdrawal` (family purse etc.), `deposit`, `expense` (rent, utilities, tools, transport), each with a category key (labels in `t.capital.categories`), per currency, no editing (delete and re-enter). The app starts from zero: the owner records one big withdrawal in category `before_app` ("ადრე გახარჯული") for money already spent before the app.
 - There is no ledger table or view. `buildLedger` merges `order_entries`, `salary_payments` and `capital_entries` in the browser into one signed, dated list (the history on the page).
-- **Capital in hand** = income + buyout + deposits - refunds - materials - salary paid - withdrawals - expenses (all time, per currency). **Customer advances** = `paid` on unfinished live orders. **Safe to withdraw** = capital - salary due on finished orders - refunds still owed - expected materials.
+- **Capital in hand** = income + buyout + deposits - refunds - materials - salary paid - withdrawals - expenses (all time, per currency). **Customer advances** = `paid` on unfinished live orders. **Safe to withdraw** = capital - all unpaid salary (finished orders and the upcoming part of unfinished ones) - refunds still owed - expected materials. Money still to be received is not counted.
 - Period part: withdrawn, and profit = all non-owner movements in the period (received - materials - salary - general expenses).
 
 ## Navigation
