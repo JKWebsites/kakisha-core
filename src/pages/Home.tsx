@@ -121,7 +121,7 @@ export default function Home() {
       )}
 
       <div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div key={paging.page} className="anim-fade-up grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {paging.items.map((o) => (
             <OrderCard
               key={o.id}

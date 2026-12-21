@@ -2,6 +2,7 @@ import { Bell, BarChart3, Home, KanbanSquare, LogOut, Menu, Users, Wallet, X } f
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { useBackLayer } from '@/lib/backLayer'
+import { reducedMotion } from '@/lib/motion'
 import { useAuth } from '@/lib/auth'
 import { useNotifications } from '@/lib/hooks'
 import { Capacitor } from '@capacitor/core'
@@ -17,6 +18,16 @@ export function Layout() {
   const { profile, isManager, demo, signOut, role, viewAs } = useAuth()
   const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  // the drawer stays mounted a moment after closing, so it can slide out
+  const [menuShown, setMenuShown] = useState(false)
+  useEffect(() => {
+    if (menuOpen) {
+      setMenuShown(true)
+      return
+    }
+    const id = window.setTimeout(() => setMenuShown(false), reducedMotion() ? 0 : 200)
+    return () => window.clearTimeout(id)
+  }, [menuOpen])
   useBackLayer(menuOpen, () => setMenuOpen(false))
   useEffect(() => setMenuOpen(false), [pathname])
   const navigate = useNavigate()
@@ -63,6 +74,7 @@ export function Layout() {
   const link = (mobile: boolean) => ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex items-center gap-3 rounded-lg text-sm font-medium transition',
+      'motion-safe:active:scale-95',
       mobile ? 'flex-1 justify-center py-3.5' : 'px-3 py-2.5',
       isActive
         ? mobile
@@ -152,7 +164,10 @@ export function Layout() {
           <div className="bg-amber-50 px-4 py-2 text-xs text-amber-800">{t.msg.demoMode}</div>
         )}
         {/* The Kanban board uses the full width; other pages keep the readable 7xl cap. */}
-        <main className={cn('mx-auto w-full flex-1 p-4 md:p-6', pathname === '/kanban' ? 'max-w-none' : 'max-w-7xl')}>
+        <main
+          key={pathname}
+          className={cn('anim-fade mx-auto w-full flex-1 p-4 md:p-6', pathname === '/kanban' ? 'max-w-none' : 'max-w-7xl')}
+        >
           <Outlet />
         </main>
       </div>
@@ -166,9 +181,14 @@ export function Layout() {
         ))}
       </nav>
 
-      {menuOpen && (
+      {menuShown && (
         <div className="fixed inset-0 z-50 flex md:hidden">
-          <div className="safe-top w-64 max-w-[80%] space-y-1 bg-white p-4 shadow-xl">
+          <div
+            className={cn(
+              'safe-top w-64 max-w-[80%] space-y-1 bg-white p-4 shadow-xl',
+              menuOpen ? 'anim-drawer-in' : 'anim-drawer-out',
+            )}
+          >
             <div className="mb-4 flex items-center justify-between px-1">
               <Logo height={38} />
               <button onClick={() => setMenuOpen(false)} aria-label={t.action.cancel} className="text-slate-500">
@@ -182,7 +202,10 @@ export function Layout() {
               </NavLink>
             ))}
           </div>
-          <div className="flex-1 bg-slate-900/50" onClick={() => setMenuOpen(false)} />
+          <div
+            className={cn('flex-1 bg-slate-900/50', menuOpen ? 'anim-fade' : 'anim-fade-out')}
+            onClick={() => setMenuOpen(false)}
+          />
         </div>
       )}
     </div>

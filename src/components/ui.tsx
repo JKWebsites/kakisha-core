@@ -29,7 +29,7 @@ export function Button({
     <button
       className={cn(
         // min-h (not h): the button grows instead of overflowing when text is enlarged.
-        'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition motion-safe:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50',
         variants[variant],
         className,
       )}
@@ -135,7 +135,7 @@ export function HintButton({ text }: { text: string }) {
         <span
           role="note"
           style={{ left: pos.left, top: pos.top }}
-          className="fixed z-50 w-60 max-w-[75vw] rounded-lg bg-slate-800 p-3 text-xs leading-relaxed font-normal text-white shadow-lg"
+          className="anim-fade fixed z-50 w-60 max-w-[75vw] rounded-lg bg-slate-800 p-3 text-xs leading-relaxed font-normal text-white shadow-lg"
         >
           {text}
         </span>
@@ -165,10 +165,10 @@ export function Modal({
   useBackLayer(true, onClose)
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
+      className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:max-w-xl sm:rounded-2xl">
+      <div className="anim-sheet max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:max-w-xl sm:rounded-2xl">
         <h2 className="mb-4 text-lg font-semibold">{title}</h2>
         {children}
       </div>
@@ -251,7 +251,7 @@ export function ConfirmDialog({
   useBackLayer(true, onCancel)
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4"
+      className="anim-fade fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
       onKeyDown={(e) => e.key === 'Escape' && onCancel()}
     >
@@ -260,7 +260,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-title"
         aria-describedby="confirm-message"
-        className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"
+        className="anim-sheet w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"
       >
         <h2 id="confirm-title" className="text-lg font-semibold">
           {title}

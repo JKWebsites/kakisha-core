@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { reducedMotion } from './motion'
 
 /**
  * Splits a list into pages. `resetKey` (search text, filters) sends it back to page 1 when it
@@ -17,9 +18,10 @@ export function usePaging<T>(items: T[], size: number, resetKey = '') {
   useEffect(() => {
     if (!changed.current) return
     changed.current = false
-    // once the new page is laid out, and again after late layout shifts
-    const go = () => listRef.current?.scrollIntoView({ block: 'start' })
-    const ids = [window.setTimeout(go, 30), window.setTimeout(go, 250)]
+    // glide up once the new page is laid out; the second call fixes late layout shifts (no-op when aligned)
+    const behavior = reducedMotion() ? 'auto' : 'smooth'
+    const go = () => listRef.current?.scrollIntoView({ block: 'start', behavior })
+    const ids = [window.setTimeout(go, 30), window.setTimeout(go, 700)]
     return () => ids.forEach((id) => window.clearTimeout(id))
   }, [page])
   return { page, pages, setPage, listRef, items: items.slice(page * size, (page + 1) * size) }
