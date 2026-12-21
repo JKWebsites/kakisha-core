@@ -17,9 +17,10 @@ export function usePaging<T>(items: T[], size: number, resetKey = '') {
   useEffect(() => {
     if (!changed.current) return
     changed.current = false
-    // a moment later, once the new page is laid out
-    const id = window.setTimeout(() => listRef.current?.scrollIntoView({ block: 'start' }), 30)
-    return () => window.clearTimeout(id)
+    // once the new page is laid out, and again after late layout shifts
+    const go = () => listRef.current?.scrollIntoView({ block: 'start' })
+    const ids = [window.setTimeout(go, 30), window.setTimeout(go, 250)]
+    return () => ids.forEach((id) => window.clearTimeout(id))
   }, [page])
   return { page, pages, setPage, listRef, items: items.slice(page * size, (page + 1) * size) }
 }

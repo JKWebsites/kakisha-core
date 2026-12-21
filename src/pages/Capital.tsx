@@ -210,11 +210,13 @@ export default function Capital() {
         </div>
       )}
 
-      <h2 className="font-semibold">{t.capital.history}</h2>
+      {/* page changes scroll to this block, so the title stays above the rows */}
+      <div ref={paging.listRef} className="scroll-mt-4 [overflow-anchor:none]">
+      <h2 className="mb-2 font-semibold">{t.capital.history}</h2>
       {ledger.length === 0 ? (
         <p className="text-slate-500">{t.capital.empty}</p>
       ) : (
-        <div ref={paging.listRef} className="scroll-mt-4 [overflow-anchor:none]">
+        <>
         <Card className="divide-y divide-slate-100 p-0">
           {paging.items.map((r) => (
             <div key={r.key} className="flex items-center gap-3 px-4 py-2.5 text-sm">
@@ -238,8 +240,9 @@ export default function Capital() {
           ))}
         </Card>
         <Pager page={paging.page} pages={paging.pages} onChange={paging.setPage} />
-        </div>
+        </>
       )}
+      </div>
 
       {adding && <AddDialog onClose={() => setAdding(false)} />}
       {removing && (

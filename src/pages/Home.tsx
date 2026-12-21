@@ -85,7 +85,8 @@ export default function Home() {
         ))}
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      {/* page changes scroll here, so the search and filter stay above the cards */}
+      <div ref={paging.listRef} className="flex scroll-mt-4 flex-col gap-2 [overflow-anchor:none] sm:flex-row">
         <div className="relative flex-1">
           <Search size={16} className="absolute top-3 left-3 text-slate-400" />
           <Input
@@ -119,7 +120,7 @@ export default function Home() {
         <p className="py-10 text-center text-slate-500">{t.msg.noOrders}</p>
       )}
 
-      <div ref={paging.listRef} className="scroll-mt-4 [overflow-anchor:none]">
+      <div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {paging.items.map((o) => (
             <OrderCard
