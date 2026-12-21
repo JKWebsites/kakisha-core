@@ -1,16 +1,26 @@
 import { useState, type FormEvent } from 'react'
-import { useAddEntry, useDeleteEntry, useEntries, useSetMaterialsDone } from '@/lib/hooks'
+import { useAddEntry, useDeleteEntry, useEntries, useSetMaterialsDone, useSetRefundDone } from '@/lib/hooks'
 import { t } from '@/lib/strings'
 import { formatDate, formatMoney, toIsoDate } from '@/lib/utils'
 import type { Order, OrderEntry } from '@/types'
 import { Button, ConfirmDialog, Input } from './ui'
 
-/** Dated money received from the client, or spent on materials, for one order. Managers only. */
-export function OrderEntries({ order, kind }: { order: Order; kind: 'income' | 'material' }) {
+/**
+ * Dated money of one order: received, spent on materials, returned to the client, or gained from
+ * a buyout. Materials and refunds also have a planned amount and a "finished" button. Managers only.
+ */
+export function OrderEntries({
+  order,
+  kind,
+}: {
+  order: Order
+  kind: 'income' | 'material' | 'refund' | 'buyout'
+}) {
   const { data: entries = [], error: loadError } = useEntries()
   const add = useAddEntry()
   const del = useDeleteEntry()
-  const setDone = useSetMaterialsDone()
+  const setMaterialsDone = useSetMaterialsDone()
+  const setRefundDone = useSetRefundDone()
   const [adding, setAdding] = useState(false)
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState('')
@@ -23,8 +33,14 @@ export function OrderEntries({ order, kind }: { order: Order; kind: 'income' | '
   const total = rows.reduce((s, e) => s + e.amount, 0)
   const left = Math.max(0, order.price - total)
   const over = kind === 'income' && Number(amount) > left
-  // materials: plan vs bought; the rest still counts as expected until marked complete
-  const planLeft = Math.max(0, order.expenses - total)
+  // materials and refunds: a plan, and the rest still counts as expected until marked finished
+  const plan =
+    kind === 'material'
+      ? { text: t.entry.material, amount: order.expenses, done: order.materials_done, set: setMaterialsDone }
+      : kind === 'refund'
+        ? { text: t.entry.refund, amount: order.refund_due, done: order.refund_done, set: setRefundDone }
+        : null
+  const planLeft = plan ? Math.max(0, plan.amount - total) : 0
 
   const open = () => {
     setAmount('')
@@ -56,16 +72,16 @@ export function OrderEntries({ order, kind }: { order: Order; kind: 'income' | '
         <span className="font-bold">{formatMoney(total, order.currency)}</span>
       </div>
 
-      {kind === 'material' && (
+      {plan && (
         <>
           <div className="flex justify-between gap-3">
-            <span className="text-slate-500">{t.entry.planned}</span>
-            <span className="font-medium">{formatMoney(order.expenses, order.currency)}</span>
+            <span className="text-slate-500">{kind === 'refund' ? t.entry.refund.planned : t.entry.material.planned}</span>
+            <span className="font-medium">{formatMoney(plan.amount, order.currency)}</span>
           </div>
           <div className="flex justify-between gap-3">
-            <span className="text-slate-500">{t.entry.expectedLeft}</span>
-            <span className={order.materials_done ? 'font-medium text-slate-400' : 'font-medium text-amber-600'}>
-              {formatMoney(order.materials_done ? 0 : planLeft, order.currency)}
+            <span className="text-slate-500">{plan.text.left}</span>
+            <span className={plan.done ? 'font-medium text-slate-400' : 'font-medium text-amber-600'}>
+              {formatMoney(plan.done ? 0 : planLeft, order.currency)}
             </span>
           </div>
         </>
@@ -120,27 +136,27 @@ export function OrderEntries({ order, kind }: { order: Order; kind: 'income' | '
           {text.add}
         </Button>
       )}
-      {kind === 'material' && !adding && (
+      {plan && !adding && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2">
-          {order.materials_done ? (
+          {plan.done ? (
             <>
-              <span className="text-xs text-emerald-600">{t.entry.done}</span>
+              <span className="text-xs text-emerald-600">{plan.text.done}</span>
               <Button
                 type="button"
                 variant="secondary"
-                disabled={setDone.isPending}
-                onClick={() => setDone.mutate({ id: order.id, done: false })}
+                disabled={plan.set.isPending}
+                onClick={() => plan.set.mutate({ id: order.id, done: false })}
               >
-                {t.entry.reopen}
+                {plan.text.reopen}
               </Button>
             </>
           ) : (
             <Button
               type="button"
-              disabled={setDone.isPending}
-              onClick={() => setDone.mutate({ id: order.id, done: true })}
+              disabled={plan.set.isPending}
+              onClick={() => plan.set.mutate({ id: order.id, done: true })}
             >
-              {t.entry.markDone}
+              {plan.text.markDone}
             </Button>
           )}
         </div>

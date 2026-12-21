@@ -36,6 +36,7 @@ const empty: OrderInput = {
   price: 0,
   expenses: 0,
   salary_percent: 0,
+  refund_due: 0,
   started_at: null,
   currency: 'GEL',
   deadline: null,
@@ -163,6 +164,7 @@ export function OrderDialog({
       description: form.description,
       price: form.price,
       expenses: form.expenses,
+      refund_due: form.refund_due,
       salary_percent: lockedPercent,
       currency: form.currency,
       deadline: form.deadline,
@@ -262,7 +264,7 @@ export function OrderDialog({
           <Row label={t.field.notes}>{order.notes}</Row>
         </dl>
 
-        <ModalFooter className="mt-3 flex flex-wrap justify-end gap-2">
+        <ModalFooter pinned={false} className="mt-3 flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>
             {t.action.cancel}
           </Button>
@@ -352,6 +354,11 @@ export function OrderDialog({
         </div>
 
         {isDead(form.status) && <p className="text-xs text-amber-600">{t.entry.dead.cancelWarn}</p>}
+        {isManager && isDead(form.status) && (
+          <Field label={t.entry.refund.planned}>
+            <NumberInput min={0} step="0.01" value={form.refund_due} onValue={(v) => set('refund_due', v)} />
+          </Field>
+        )}
 
         {isManager && form.status === 'shipped' && (
           <Field label={t.field.endDate}>

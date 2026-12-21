@@ -93,12 +93,20 @@ export function Modal({
  * so Save / Cancel are never hidden on short or zoomed-in screens.
  * On tall screens it simply sits at the end of the content.
  */
-export function ModalFooter({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) {
+export function ModalFooter({
+  className,
+  pinned = true,
+  ...p
+}: React.HTMLAttributes<HTMLDivElement> & { pinned?: boolean }) {
   return (
     <div
       className={cn(
-        'sticky -bottom-5 z-10 -mx-5 -mb-5 bg-white px-5 pt-2 pb-5',
-        '[@media(max-height:760px)]:border-t [@media(max-height:760px)]:border-slate-200 [@media(max-height:760px)]:pt-3',
+        pinned
+          ? [
+              'sticky -bottom-5 z-10 -mx-5 -mb-5 bg-white px-5 pt-2 pb-5',
+              '[@media(max-height:760px)]:border-t [@media(max-height:760px)]:border-slate-200 [@media(max-height:760px)]:pt-3',
+            ]
+          : 'pt-2',
         className,
       )}
       {...p}

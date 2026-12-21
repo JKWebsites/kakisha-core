@@ -21,25 +21,13 @@ export const expectedExpensesLeft = (orders: Order[], entries: OrderEntry[]) =>
 const sumKind = (entries: OrderEntry[], orderId: string, kind: OrderEntry['kind']) =>
   entries.filter((e) => e.order_id === orderId && e.kind === kind).reduce((s, e) => s + e.amount, 0)
 
-/** Refund/buyout of one cancelled or problem order: planned, done and still left. */
-export const deadMoney = (order: Order, entries: OrderEntry[]) => {
-  const refunded = sumKind(entries, order.id, 'refund')
-  const bought = sumKind(entries, order.id, 'buyout')
-  return {
-    refunded,
-    bought,
-    refundLeft: Math.max(0, order.refund_due - refunded),
-    buyoutLeft: Math.max(0, order.buyout_due - bought),
-  }
-}
+/** Refund still to return on one cancelled or problem order; 0 once marked as returned. */
+export const refundLeft = (order: Order, entries: OrderEntry[]) =>
+  order.refund_done ? 0 : Math.max(0, order.refund_due - sumKind(entries, order.id, 'refund'))
 
-/** Still to return to clients and still to gain from buyouts, per currency, over dead orders. */
+/** Still to return to clients, per currency, over dead orders. */
 export const deadMoneyLeft = (orders: Order[], entries: OrderEntry[]) =>
   (['GEL', 'USD', 'EUR'] as Currency[]).map((currency) => {
-    const rows = orders.filter((o) => isDead(o.status) && o.currency === currency).map((o) => deadMoney(o, entries))
-    return {
-      currency,
-      refundLeft: rows.reduce((s, r) => s + r.refundLeft, 0),
-      buyoutLeft: rows.reduce((s, r) => s + r.buyoutLeft, 0),
-    }
+    const rows = orders.filter((o) => isDead(o.status) && o.currency === currency)
+    return { currency, refundLeft: rows.reduce((s, o) => s + refundLeft(o, entries), 0) }
   })

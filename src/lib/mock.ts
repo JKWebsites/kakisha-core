@@ -22,7 +22,7 @@ const o = (
   started_at: null,
   materials_done: false,
   refund_due: 0,
-  buyout_due: 0,
+  refund_done: false,
   currency: 'GEL',
   deadline: null,
   status: 'backlog',

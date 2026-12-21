@@ -78,12 +78,10 @@ export default function Analytics() {
     const received = sum('income') + sum('buyout') - sum('refund')
     const materials = sum('material')
     const salary = sum('salary')
-    // cancelled/problem orders are not expected income; only their buyout still to come is
-    const outstanding =
-      allOrders
-        .filter((o) => o.currency === c && !isDead(o.status))
-        .reduce((s, o) => s + Math.max(0, o.price - o.paid), 0) +
-      (deadLeft.find((x) => x.currency === c)?.buyoutLeft ?? 0)
+    // cancelled/problem orders are not expected income
+    const outstanding = allOrders
+      .filter((o) => o.currency === c && !isDead(o.status))
+      .reduce((s, o) => s + Math.max(0, o.price - o.paid), 0)
     return {
       currency: c,
       received,

@@ -34,14 +34,14 @@ export interface Order {
   started_at: string | null
   /** All materials of the order are bought (real spending may differ from the plan). */
   materials_done: boolean
-  /** Money to return to the client (cancelled/problem orders). */
+  /** Money to return to the client (cancelled/problem orders), like planned materials. */
   refund_due: number
-  /** Money gained by selling the product or reusing materials elsewhere. */
-  buyout_due: number
+  /** Everything due was returned (the rest stops counting as expected). */
+  refund_done: boolean
 }
 
 /** paid is not typed in: it is the sum of the order's income entries. */
-export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'paid' | 'salary_final' | 'materials_done' | 'refund_due' | 'buyout_due'> & {
+export type OrderInput = Omit<Order, 'id' | 'created_at' | 'shipped_at' | 'paid' | 'salary_final' | 'materials_done' | 'refund_done'> & {
   /** Only sent when a manager edits the end date of a finished order. */
   shipped_at?: string | null
 }
