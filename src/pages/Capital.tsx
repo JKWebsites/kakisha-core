@@ -211,7 +211,7 @@ export default function Capital() {
       )}
 
       {/* page changes scroll to this block, so the title stays above the rows */}
-      <div ref={paging.listRef} className="scroll-mt-4 [overflow-anchor:none]">
+      <div ref={paging.listRef} className="scroll-below-status [overflow-anchor:none]">
       <h2 className="mb-2 font-semibold">{t.capital.history}</h2>
       {ledger.length === 0 ? (
         <p className="text-slate-500">{t.capital.empty}</p>

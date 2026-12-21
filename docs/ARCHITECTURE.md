@@ -48,7 +48,7 @@ Manager/developer only (route guard, menu, and RLS on the table). `capital_entri
 - The history list is paged, 20 rows per page.
 
 ## Paging
-Long lists are paged with `usePaging` (`src/lib/usePaging.ts`, resets to page 1 when its key changes, scrolls the list top into view) and the `Pager` component in `ui.tsx`. Used on the Home order list (12 per page; the key is the search text and status filter) and the Capital history (20 per page). The Kanban board is not paged.
+Long lists are paged with `usePaging` (`src/lib/usePaging.ts`, resets to page 1 when its key changes, scrolls the list top into view) and the `Pager` component in `ui.tsx`. Used on the Home order list (12 per page; the key is the search text and status filter) and the Capital history (20 per page). The Kanban board is not paged. The scroll target block (Capital: the history title and rows; Home: the search and filter row) carries the class `scroll-below-status` (`src/index.css`), which keeps it below the white strip drawn over the phone's status bar (`body::before`, height = safe-area inset). A plain scroll margin is not enough in the Android app: the first row would sit half under the status bar. The browser has no inset, so test this by faking the strip height.
 
 ## Navigation
 Main pages (Home, Analytics, Kanban) are in the sidebar and the phone bottom bar. Management pages (Employees, Capital) are in the sidebar and, on phones, in a menu drawer (hamburger in the top bar, managers and developer only; specialists see neither the button nor the pages). The drawer is a back-button layer; its links navigate after a short delay because closing a layer rewinds history (`goFromMenu` in `Layout.tsx`).

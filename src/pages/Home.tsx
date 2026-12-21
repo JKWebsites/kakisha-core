@@ -86,7 +86,7 @@ export default function Home() {
       </div>
 
       {/* page changes scroll here, so the search and filter stay above the cards */}
-      <div ref={paging.listRef} className="flex scroll-mt-4 flex-col gap-2 [overflow-anchor:none] sm:flex-row">
+      <div ref={paging.listRef} className="scroll-below-status flex flex-col gap-2 [overflow-anchor:none] sm:flex-row">
         <div className="relative flex-1">
           <Search size={16} className="absolute top-3 left-3 text-slate-400" />
           <Input

@@ -69,6 +69,11 @@ body::before {
   pointer-events: none;
 }
 
+/* Where a scrolled-to block lands: below the status-bar strip above, plus a small gap. */
+.scroll-below-status {
+  scroll-margin-top: calc(env(safe-area-inset-top) + 1rem);
+}
+
 /* Keeps the header below the phone's status bar (clock, battery) in the app. */
 .safe-top {
   padding-top: calc(env(safe-area-inset-top) + 0.75rem);
