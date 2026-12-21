@@ -17,7 +17,9 @@ export function usePaging<T>(items: T[], size: number, resetKey = '') {
   useEffect(() => {
     if (!changed.current) return
     changed.current = false
-    listRef.current?.scrollIntoView({ block: 'start' })
+    // a moment later, once the new page is laid out
+    const id = window.setTimeout(() => listRef.current?.scrollIntoView({ block: 'start' }), 30)
+    return () => window.clearTimeout(id)
   }, [page])
   return { page, pages, setPage, listRef, items: items.slice(page * size, (page + 1) * size) }
 }

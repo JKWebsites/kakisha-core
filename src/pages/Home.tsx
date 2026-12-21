@@ -119,7 +119,7 @@ export default function Home() {
         <p className="py-10 text-center text-slate-500">{t.msg.noOrders}</p>
       )}
 
-      <div ref={paging.listRef} className="scroll-mt-4">
+      <div ref={paging.listRef} className="scroll-mt-4 [overflow-anchor:none]">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {paging.items.map((o) => (
             <OrderCard

@@ -55,8 +55,8 @@ export function Layout() {
   ]
   const manage = isManager
     ? [
-        { to: '/employees', label: t.nav.employees, icon: Users },
         { to: '/capital', label: t.nav.capital, icon: Wallet },
+        { to: '/employees', label: t.nav.employees, icon: Users },
       ]
     : []
 

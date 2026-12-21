@@ -214,7 +214,7 @@ export default function Capital() {
       {ledger.length === 0 ? (
         <p className="text-slate-500">{t.capital.empty}</p>
       ) : (
-        <div ref={paging.listRef} className="scroll-mt-4">
+        <div ref={paging.listRef} className="scroll-mt-4 [overflow-anchor:none]">
         <Card className="divide-y divide-slate-100 p-0">
           {paging.items.map((r) => (
             <div key={r.key} className="flex items-center gap-3 px-4 py-2.5 text-sm">
