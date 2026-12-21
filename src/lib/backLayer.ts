@@ -64,3 +64,6 @@ export function useBackLayer(active: boolean, onBack: () => void) {
     return () => close(layer)
   }, [active])
 }
+
+/** True while a dialog is open (it owns the next back press). */
+export const hasBackLayer = () => stack.length > 0
