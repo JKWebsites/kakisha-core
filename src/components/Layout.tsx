@@ -182,10 +182,15 @@ export function Layout() {
       </nav>
 
       {menuShown && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
+        <div className="fixed inset-0 z-50 md:hidden">
+          {/* one dark layer over the whole screen; the panel slides over it */}
+          <div
+            className={cn('absolute inset-0 bg-slate-900/50', menuOpen ? 'anim-fade' : 'anim-fade-out')}
+            onClick={() => setMenuOpen(false)}
+          />
           <div
             className={cn(
-              'safe-top w-64 max-w-[80%] space-y-1 bg-white p-4 shadow-xl',
+              'safe-top relative h-full w-64 max-w-[80%] space-y-1 bg-white p-4 shadow-xl',
               menuOpen ? 'anim-drawer-in' : 'anim-drawer-out',
             )}
           >
@@ -202,10 +207,6 @@ export function Layout() {
               </NavLink>
             ))}
           </div>
-          <div
-            className={cn('flex-1 bg-slate-900/50', menuOpen ? 'anim-fade' : 'anim-fade-out')}
-            onClick={() => setMenuOpen(false)}
-          />
         </div>
       )}
     </div>
