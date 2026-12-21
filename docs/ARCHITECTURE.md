@@ -61,4 +61,4 @@ Main pages (Home, Analytics, Kanban) are in the sidebar and the phone bottom bar
 Capacitor loads the develop site (`capacitor.config.ts`, server url). Web changes need no new APK; native plugin changes do (push notifications, `@capacitor/app` for the back button, `src/lib/nativeBack.ts`). Dialogs register with `src/lib/backLayer.ts` so the back button closes them.
 
 ## Source map
-`src/pages` screens; `src/components` shared UI (`OrderDialog`, `OrderEntries`, `RefundBuyout`, `SalaryPayments`, `ui.tsx`); `src/lib` logic (`repo.ts` data access incl. demo twin, `hooks.ts` queries, `strings.ts` all Georgian text, `mock.ts` demo data).
+`src/pages` screens; `src/components` shared UI (`OrderDialog`, `OrderEntries`, `RefundBuyout`, `SalaryPayments`, `ui.tsx` incl. `HintButton`, the (i) button that shows a card's explanation in a small popup; use it instead of inline hint text on new cards); `src/lib` logic (`repo.ts` data access incl. demo twin, `hooks.ts` queries, `strings.ts` all Georgian text, `mock.ts` demo data).

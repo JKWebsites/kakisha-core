@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
-import { Button, Card, ConfirmDialog, Field, Input, Modal, ModalFooter, Select } from '@/components/ui'
+import { Button, Card, ConfirmDialog, Field, HintButton, Input, Modal, ModalFooter, Select } from '@/components/ui'
 import { buildLedger, capitalSummary, type LedgerRow } from '@/lib/capital'
 import {
   useAddCapital,
@@ -158,7 +158,10 @@ export default function Capital() {
             ] as const
           ).map(({ key, label, hint }) => (
             <Card key={key}>
-              <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{label}</div>
+              <div className="flex items-center gap-1 text-xs text-slate-500">
+                <span className="[overflow-wrap:anywhere]">{label}</span>
+                <HintButton text={hint} />
+              </div>
               <div className="space-y-0.5">
                 {rows.map((x) => (
                   <div
@@ -169,7 +172,6 @@ export default function Capital() {
                   </div>
                 ))}
               </div>
-              <div className="mt-1 text-xs text-slate-400">{hint}</div>
             </Card>
           ))}
         </div>
@@ -189,7 +191,10 @@ export default function Capital() {
             ] as const
           ).map(({ key, label, hint }) => (
             <Card key={key}>
-              <div className="text-xs text-slate-500">{label}</div>
+              <div className="flex items-center gap-1 text-xs text-slate-500">
+                <span>{label}</span>
+                {hint && <HintButton text={hint} />}
+              </div>
               {rows.map((x) => (
                 <div
                   key={x.currency}
@@ -198,7 +203,6 @@ export default function Capital() {
                   {formatMoney(x[key], x.currency)}
                 </div>
               ))}
-              {hint && <div className="mt-1 text-xs text-slate-400">{hint}</div>}
             </Card>
           ))}
         </div>

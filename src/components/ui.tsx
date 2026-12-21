@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Info } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -55,6 +56,62 @@ export function Field({ label, children }: { label: string; children: ReactNode 
       <span className="text-xs font-medium text-slate-600">{label}</span>
       {children}
     </label>
+  )
+}
+
+/** Small (i) button; tap it to read the explanation, tap elsewhere or press Esc to close. */
+export function HintButton({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState({ left: 8, top: 0 })
+  const box = useRef<HTMLSpanElement>(null)
+  // fixed box under the button, kept inside the screen (15rem wide, 8px margin)
+  const toggle = () => {
+    const r = box.current?.getBoundingClientRect()
+    if (r) {
+      const width = Math.min(240, window.innerWidth * 0.75)
+      setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), top: r.bottom + 4 })
+    }
+    setOpen((v) => !v)
+  }
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const close = () => setOpen(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', esc)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', esc)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [open])
+  return (
+    <span ref={box} className="inline-flex align-middle">
+      <button
+        type="button"
+        aria-label={text}
+        aria-expanded={open}
+        onClick={toggle}
+        className="rounded-full p-1 text-slate-400 hover:text-indigo-600"
+      >
+        <Info size={15} />
+      </button>
+      {open && (
+        <span
+          role="note"
+          style={{ left: pos.left, top: pos.top }}
+          className="fixed z-50 w-60 max-w-[75vw] rounded-lg bg-slate-800 p-3 text-xs leading-relaxed font-normal text-white shadow-lg"
+        >
+          {text}
+        </span>
+      )}
+    </span>
   )
 }
 
