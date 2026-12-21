@@ -40,8 +40,17 @@ Analytics cards (`src/pages/Analytics.tsx`, helpers in `src/lib/expected.ts`, `s
 - **Refund still owed** = `refund_due` minus returned, 0 when `refund_done`.
 - **Expected profit** = outstanding income - salary owed - expected expenses - refund owed.
 
+## Capital (`src/pages/Capital.tsx`, logic in `src/lib/capital.ts`)
+Manager/developer only (route guard, menu, and RLS on the table). `capital_entries` holds money that belongs to no order: `withdrawal` (family purse etc.), `deposit`, `expense` (rent, utilities, tools, transport), each with a category key (labels in `t.capital.categories`), per currency, no editing (delete and re-enter). The app starts from zero: the owner records one big withdrawal in category `before_app` ("ადრე გახარჯული") for money already spent before the app.
+- There is no ledger table or view. `buildLedger` merges `order_entries`, `salary_payments` and `capital_entries` in the browser into one signed, dated list (the history on the page).
+- **Capital in hand** = income + buyout + deposits - refunds - materials - salary paid - withdrawals - expenses (all time, per currency). **Customer advances** = `paid` on unfinished live orders. **Safe to withdraw** = capital - salary due on finished orders - refunds still owed - expected materials.
+- Period part: withdrawn, and profit = all non-owner movements in the period (received - materials - salary - general expenses).
+
+## Navigation
+Main pages (Home, Analytics, Kanban) are in the sidebar and the phone bottom bar. Management pages (Employees, Capital) are in the sidebar and, on phones, in a menu drawer (hamburger in the top bar, managers and developer only; specialists see neither the button nor the pages). The drawer is a back-button layer; its links navigate after a short delay because closing a layer rewinds history (`goFromMenu` in `Layout.tsx`).
+
 ## Tables (see `supabase/schema.sql`, append-only history)
-`profiles`, `orders`, `salary_agreements`, `salary_payments`, `order_entries`, `push_tokens`, `reminder_runs`, `notifications`. Row security is on; the guard triggers also keep `paid`, `shipped_at` and similar fields consistent. Migrations are numbered in `supabase/migrations/`.
+`profiles` (`active` = worker status), `orders`, `salary_agreements`, `salary_payments`, `order_entries`, `capital_entries`, `push_tokens`, `reminder_runs`, `notifications`. Row security is on; the guard triggers also keep `paid`, `shipped_at` and similar fields consistent. Migrations are numbered in `supabase/migrations/`.
 
 ## Notifications
 - Edge Function `supabase/functions/send-reminders`, called daily at 10:00 Tbilisi time by pg_cron. Reminds 7, 3, 2, 1 days before, on the due day, then daily while overdue. One push per person (worker plus managers/developer; unassigned orders go to managers only). Skips `shipped` and dead orders. Also writes `notifications` rows (read by the bell page, deleted 30 days after reading).

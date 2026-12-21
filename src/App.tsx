@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '@/lib/auth'
 import { t } from '@/lib/strings'
 import Analytics from '@/pages/Analytics'
 import SpecialistAnalytics from '@/pages/SpecialistAnalytics'
+import Capital from '@/pages/Capital'
 import Employees from '@/pages/Employees'
 import Home from '@/pages/Home'
 import Kanban from '@/pages/Kanban'
@@ -30,6 +31,10 @@ function Gate() {
         <Route
           path="employees"
           element={isManager ? <Employees /> : <Navigate to="/" replace />}
+        />
+        <Route
+          path="capital"
+          element={isManager ? <Capital /> : <Navigate to="/" replace />}
         />
         <Route
           path="analytics"

@@ -54,6 +54,17 @@ const useEntryMutation = <T,>(fn: (v: T) => Promise<void>) => {
       ]),
   })
 }
+export const useCapital = () => useQuery({ queryKey: ['capital'], queryFn: repo.listCapital })
+const useCapitalMutation = <T,>(fn: (v: T) => Promise<void>) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['capital'] }),
+  })
+}
+export const useAddCapital = () => useCapitalMutation(repo.addCapital)
+export const useDeleteCapital = () => useCapitalMutation(repo.deleteCapital)
+
 export const useAddEntry = () => useEntryMutation(repo.addEntry)
 export const useDeleteEntry = () => useEntryMutation(repo.deleteEntry)
 

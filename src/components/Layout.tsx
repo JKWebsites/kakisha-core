@@ -1,6 +1,7 @@
-import { Bell, BarChart3, Home, KanbanSquare, LogOut, Users } from 'lucide-react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
+import { Bell, BarChart3, Home, KanbanSquare, LogOut, Menu, Users, Wallet, X } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { useBackLayer } from '@/lib/backLayer'
 import { useAuth } from '@/lib/auth'
 import { useNotifications } from '@/lib/hooks'
 import { Capacitor } from '@capacitor/core'
@@ -15,6 +16,17 @@ import { ViewAsSwitcher } from './ViewAsSwitcher'
 export function Layout() {
   const { profile, isManager, demo, signOut, role, viewAs } = useAuth()
   const { pathname } = useLocation()
+  const [menuOpen, setMenuOpen] = useState(false)
+  useBackLayer(menuOpen, () => setMenuOpen(false))
+  useEffect(() => setMenuOpen(false), [pathname])
+  const navigate = useNavigate()
+  // Closing the drawer removes its history entry a moment later; navigate only after that,
+  // or the removal would undo the navigation.
+  const goFromMenu = (e: MouseEvent, to: string) => {
+    e.preventDefault()
+    setMenuOpen(false)
+    window.setTimeout(() => navigate(to), 120)
+  }
 
   // Tab title marks non-production builds so they are never mistaken for the real site.
   useEffect(() => {
@@ -35,12 +47,18 @@ export function Layout() {
     </span>
   )
 
-  const items = [
+  // Main pages: sidebar and phone bottom bar. Management pages: sidebar, and the phone menu drawer.
+  const main = [
     { to: '/', label: t.nav.home, icon: Home },
     { to: '/analytics', label: t.nav.analytics, icon: BarChart3 },
     { to: '/kanban', label: t.nav.kanban, icon: KanbanSquare },
-    ...(isManager ? [{ to: '/employees', label: t.nav.employees, icon: Users }] : []),
   ]
+  const manage = isManager
+    ? [
+        { to: '/employees', label: t.nav.employees, icon: Users },
+        { to: '/capital', label: t.nav.capital, icon: Wallet },
+      ]
+    : []
 
   const link = (mobile: boolean) => ({ isActive }: { isActive: boolean }) =>
     cn(
@@ -63,7 +81,7 @@ export function Layout() {
           <Logo height={46} />
         </div>
         <nav className="space-y-1">
-          {items.map(({ to, label, icon: Icon }) => (
+          {[...main, ...manage].map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} end={to === '/'} className={link(false)}>
               <Icon size={18} />
               {label}
@@ -95,7 +113,14 @@ export function Layout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="safe-top flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
-          <Logo height={38} />
+          <div className="flex items-center gap-3">
+            {manage.length > 0 && (
+              <button onClick={() => setMenuOpen(true)} aria-label={t.nav.menu} className="text-slate-500">
+                <Menu size={22} />
+              </button>
+            )}
+            <Logo height={38} />
+          </div>
           <div className="flex items-center gap-4">
             <Link to="/notifications" aria-label={t.nav.notifications} className="relative text-slate-500">
               <Bell size={20} />
@@ -134,12 +159,32 @@ export function Layout() {
 
       {/* In flow and sticky (not fixed): with large system text the bar grows taller and pushes the page up instead of covering it. */}
       <nav className="safe-bottom sticky bottom-0 z-40 flex overflow-x-auto border-t border-slate-200 bg-white md:hidden">
-        {items.map(({ to, label, icon: Icon }) => (
+        {main.map(({ to, label, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} className={link(true)} aria-label={label} title={label}>
             <Icon size={24} />
           </NavLink>
         ))}
       </nav>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div className="safe-top w-64 max-w-[80%] space-y-1 bg-white p-4 shadow-xl">
+            <div className="mb-4 flex items-center justify-between px-1">
+              <Logo height={38} />
+              <button onClick={() => setMenuOpen(false)} aria-label={t.action.cancel} className="text-slate-500">
+                <X size={20} />
+              </button>
+            </div>
+            {manage.map(({ to, label, icon: Icon }) => (
+              <NavLink key={to} to={to} className={link(false)} onClick={(e) => goFromMenu(e, to)}>
+                <Icon size={18} />
+                {label}
+              </NavLink>
+            ))}
+          </div>
+          <div className="flex-1 bg-slate-900/50" onClick={() => setMenuOpen(false)} />
+        </div>
+      )}
     </div>
   )
 }

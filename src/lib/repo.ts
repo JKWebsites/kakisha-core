@@ -1,4 +1,6 @@
 import type {
+  CapitalEntry,
+  CapitalInput,
   Employee,
   AppNotification,
   EntryInput,
@@ -32,6 +34,8 @@ const KEY_EMPLOYEES = 'kakisha.employees'
 const KEY_PAYMENTS = 'kakisha.payments'
 const noPayments = (): SalaryPayment[] => []
 const KEY_ENTRIES = 'kakisha.entries'
+const KEY_CAPITAL = 'kakisha.capital'
+const noCapital = (): CapitalEntry[] => []
 const KEY_NOTES = 'kakisha.notifications'
 const seedNotes = (): AppNotification[] => [
   ['K-26-0001', '2 დღით გადაცილებულია', 0],
@@ -327,6 +331,34 @@ export const repo = {
       return
     }
     fail((await supabase.from('order_entries').delete().eq('id', id)).error)
+  },
+
+  /** Owner withdrawals/deposits and general costs. Managers only (RLS). */
+  async listCapital(): Promise<CapitalEntry[]> {
+    if (!supabase) return read<CapitalEntry>(KEY_CAPITAL, noCapital)
+    const { data, error } = await supabase
+      .from('capital_entries')
+      .select('*')
+      .order('entry_date', { ascending: false })
+    fail(error)
+    return (data as CapitalEntry[]).map((e) => ({ ...e, amount: Number(e.amount) }))
+  },
+
+  async addCapital(input: CapitalInput): Promise<void> {
+    if (!supabase) {
+      const row = { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+      write(KEY_CAPITAL, [row, ...read<CapitalEntry>(KEY_CAPITAL, noCapital)])
+      return
+    }
+    fail((await supabase.from('capital_entries').insert(input)).error)
+  },
+
+  async deleteCapital(id: string): Promise<void> {
+    if (!supabase) {
+      write(KEY_CAPITAL, read<CapitalEntry>(KEY_CAPITAL, noCapital).filter((e) => e.id !== id))
+      return
+    }
+    fail((await supabase.from('capital_entries').delete().eq('id', id)).error)
   },
 
   /** Managers get every payment; a specialist's query returns only their own (RLS). */

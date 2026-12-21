@@ -89,6 +89,23 @@ export interface AppNotification {
 
 export type EntryInput = Omit<OrderEntry, 'id' | 'created_at'>
 
+export type CapitalKind = 'withdrawal' | 'deposit' | 'expense'
+
+/** Money movement of the business that belongs to no order: owner withdrawals/deposits, general costs. */
+export interface CapitalEntry {
+  id: string
+  kind: CapitalKind
+  amount: number
+  currency: Currency
+  /** key of `t.capital.categories[kind]`; empty for deposits */
+  category: string
+  note: string
+  entry_date: string
+  created_at: string
+}
+
+export type CapitalInput = Omit<CapitalEntry, 'id' | 'created_at'>
+
 /** Specialist's own analytics. The team part carries order counts only (no money). */
 export interface SpecialistReport {
   team: { id: string; name: string; total: number; done: number }[]
