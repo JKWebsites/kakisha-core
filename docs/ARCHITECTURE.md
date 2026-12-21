@@ -43,6 +43,7 @@ Analytics cards (`src/pages/Analytics.tsx`, helpers in `src/lib/expected.ts`, `s
 
 ## Notifications
 - Edge Function `supabase/functions/send-reminders`, called daily at 10:00 Tbilisi time by pg_cron. Reminds 7, 3, 2, 1 days before, on the due day, then daily while overdue. One push per person (worker plus managers/developer; unassigned orders go to managers only). Skips `shipped` and dead orders. Also writes `notifications` rows (read by the bell page, deleted 30 days after reading).
+- The bell page colours each entry by urgency on the day it was sent (days from that day to the order's deadline): calm 4+ days (neutral), orange 2-3, red 0-1, dark red overdue. Finished or dead orders stay neutral (`toneOf` in `src/pages/Notifications.tsx`).
 - Phones register an FCM token on sign-in (`src/lib/push.ts`, `register_push_token`). Firebase project `kakisha-core`; the service-account key is a Supabase secret (`FCM_SERVICE_ACCOUNT`) that only the owner handles.
 
 ## Android
