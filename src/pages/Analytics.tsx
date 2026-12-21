@@ -124,22 +124,22 @@ export default function Analytics() {
   const workers = employees.filter((e) => e.role !== 'developer')
   const byValue = (a: { value: number }, b: { value: number }) => b.value - a.value
 
-  // Current load: everything not shipped yet, whatever the selected period is.
+  // Current load: everything not finished or dead yet, whatever the selected period is.
   const currentLoadRows = workers
     .map((e) => ({
       key: e.id,
       label: e.full_name,
-      value: allOrders.filter((o) => o.assigned_to === e.id && o.status !== 'shipped').length,
+      value: allOrders.filter((o) => o.assigned_to === e.id && o.status !== 'shipped' && !isDead(o.status)).length,
       color: 'bg-indigo-500',
     }))
     .sort(byValue)
 
-  // Load for the period: all orders taken in it, finished or not.
+  // Load for the period: all live orders taken in it, finished or not.
   const periodLoadRows = workers
     .map((e) => ({
       key: e.id,
       label: e.full_name,
-      value: orders.filter((o) => o.assigned_to === e.id).length,
+      value: orders.filter((o) => o.assigned_to === e.id && !isDead(o.status)).length,
       color: 'bg-teal-500',
     }))
     .sort(byValue)
