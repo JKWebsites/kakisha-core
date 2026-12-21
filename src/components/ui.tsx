@@ -104,13 +104,13 @@ export function Select({
       </button>
       {open && (
         <div
-          className="anim-fade fixed inset-0 z-[70] flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
+          className="anim-fade fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4"
           onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
         >
           <div
             role="listbox"
             aria-label={ariaLabel}
-            className="anim-sheet max-h-[70dvh] w-full overflow-y-auto safe-bottom rounded-t-2xl bg-white p-2 pb-4 shadow-xl sm:max-w-sm sm:rounded-2xl sm:pb-2"
+            className="anim-sheet max-h-[70dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-2 shadow-xl"
           >
             {opts.map((o) => (
               <button

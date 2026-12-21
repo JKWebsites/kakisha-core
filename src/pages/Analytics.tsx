@@ -124,6 +124,7 @@ export default function Analytics() {
   const workers = employees.filter((e) => e.role !== 'developer')
   const byValue = (a: { value: number }, b: { value: number }) => b.value - a.value
 
+  // Both load charts hide inactive workers unless they have something in that chart.
   // Current load: everything not finished or dead yet, whatever the selected period is.
   const currentLoadRows = workers
     .map((e) => ({
@@ -131,7 +132,9 @@ export default function Analytics() {
       label: e.full_name,
       value: allOrders.filter((o) => o.assigned_to === e.id && o.status !== 'shipped' && !isDead(o.status)).length,
       color: 'bg-indigo-500',
+      active: e.active !== false,
     }))
+    .filter((r) => r.active || r.value > 0)
     .sort(byValue)
 
   // Load for the period: all live orders taken in it, finished or not.
@@ -141,7 +144,9 @@ export default function Analytics() {
       label: e.full_name,
       value: orders.filter((o) => o.assigned_to === e.id && !isDead(o.status)).length,
       color: 'bg-teal-500',
+      active: e.active !== false,
     }))
+    .filter((r) => r.active || r.value > 0)
     .sort(byValue)
 
   return (
