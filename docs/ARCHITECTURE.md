@@ -53,6 +53,9 @@ Long lists are paged with `usePaging` (`src/lib/usePaging.ts`, resets to page 1 
 ## Motion
 Short CSS animations only (free, no library): classes `anim-fade`, `anim-fade-up`, `anim-sheet`, `anim-drawer-in/out`, `anim-fade-out` in `src/index.css`, all inside `@media (prefers-reduced-motion: no-preference)`, so people who turned animations off get none. Used for: page (route) fade (`main` is keyed by path), list fade-up when the page of a paged list changes, dialogs (fade + slide up), the phone menu drawer (slides in; stays mounted ~200 ms to slide out), hint popups, and a press-down scale on buttons and nav links. Paging scrolls with `behavior: 'smooth'` (`src/lib/motion.ts` `reducedMotion()` switches it off). A PC or browser set to reduce motion shows none of this, so to test it fake the media query (override `matchMedia` and copy the rules out of the media block).
 
+## Dropdowns
+`Select` in `ui.tsx` is our own dropdown (bottom sheet on phones, centred card on desktop), not the system picker. It keeps the native API: `value`, `onChange(e)` with `e.target.value`, `<option>` children (also in fragments), `disabled`, `aria-label`. It registers with `backLayer`. No `required`, `name` or form submission support: use state.
+
 ## Navigation
 Main pages (Home, Analytics, Kanban) are in the sidebar and the phone bottom bar. Management pages (Employees, Capital) are in the sidebar and, on phones, in a menu drawer (hamburger in the top bar, managers and developer only; specialists see neither the button nor the pages). The drawer is a back-button layer; its links navigate after a short delay because closing a layer rewinds history (`goFromMenu` in `Layout.tsx`).
 

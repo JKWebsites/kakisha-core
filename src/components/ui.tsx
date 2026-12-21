@@ -1,6 +1,7 @@
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Info } from 'lucide-react'
+import { Children, isValidElement, useEffect, useRef, useState } from 'react'
 import type {
+  ChangeEvent,
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
@@ -44,9 +45,96 @@ const fieldBase =
 export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) => (
   <input className={cn(fieldBase, 'min-h-10', className)} {...p} />
 )
-export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => (
-  <select className={cn(fieldBase, 'min-h-10', className)} {...p} />
-)
+type Opt = { value: string; label: string; disabled?: boolean }
+
+/** Reads <option> children (also inside fragments and arrays) into a plain list. */
+function readOptions(children: ReactNode): Opt[] {
+  const out: Opt[] = []
+  Children.forEach(children, (c) => {
+    if (!isValidElement(c)) return
+    const props = c.props as { value?: string | number; children?: ReactNode; disabled?: boolean }
+    if (c.type === 'option') {
+      const label = Children.toArray(props.children).join('')
+      out.push({ value: String(props.value ?? label), label, disabled: props.disabled })
+    } else if (props.children) out.push(...readOptions(props.children))
+  })
+  return out
+}
+
+/**
+ * Dropdown in the app's own style instead of the phone's system picker.
+ * Same props as a native <select> (value, onChange with e.target.value, <option> children).
+ */
+export function Select({
+  className,
+  value,
+  onChange,
+  disabled,
+  children,
+  'aria-label': ariaLabel,
+}: SelectHTMLAttributes<HTMLSelectElement>) {
+  const [open, setOpen] = useState(false)
+  const opts = readOptions(children)
+  const current = String(value ?? '')
+  const shown = opts.find((o) => o.value === current) ?? opts[0]
+  useBackLayer(open, () => setOpen(false))
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [open])
+  const pick = (v: string) => {
+    setOpen(false)
+    if (v !== current) onChange?.({ target: { value: v }, currentTarget: { value: v } } as unknown as ChangeEvent<HTMLSelectElement>)
+  }
+  return (
+    <>
+      <button
+        type="button"
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        className={cn(fieldBase, 'flex min-h-10 items-center justify-between gap-2 py-2 text-left', className)}
+      >
+        <span className="min-w-0 flex-1 truncate">{shown?.label}</span>
+        <ChevronDown size={16} className="shrink-0 text-slate-400" />
+      </button>
+      {open && (
+        <div
+          className="anim-fade fixed inset-0 z-[70] flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
+          onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
+        >
+          <div
+            role="listbox"
+            aria-label={ariaLabel}
+            className="anim-sheet max-h-[70dvh] w-full overflow-y-auto safe-bottom rounded-t-2xl bg-white p-2 pb-4 shadow-xl sm:max-w-sm sm:rounded-2xl sm:pb-2"
+          >
+            {opts.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                role="option"
+                aria-selected={o.value === current}
+                disabled={o.disabled}
+                onClick={() => pick(o.value)}
+                className={cn(
+                  'flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm transition disabled:opacity-40 motion-safe:active:scale-[0.98]',
+                  o.value === current ? 'bg-indigo-50 font-medium text-indigo-700' : 'text-slate-700 hover:bg-slate-50',
+                )}
+              >
+                <span className="min-w-0 flex-1">{o.label}</span>
+                {o.value === current && <Check size={18} className="shrink-0" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
 export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => (
   <textarea className={cn(fieldBase, 'min-h-20 py-2', className)} {...p} />
 )
