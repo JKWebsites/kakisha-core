@@ -67,5 +67,8 @@ Main pages (Home, Analytics, Kanban) are in the sidebar and the phone bottom bar
 ## Android
 Capacitor loads the develop site (`capacitor.config.ts`, server url). Web changes need no new APK; native plugin changes do (push notifications, `@capacitor/app` for the back button, `src/lib/nativeBack.ts`). Dialogs register with `src/lib/backLayer.ts` so the back button closes them.
 
+## Logo
+Icon: a K folded from three steel plates with an amber weld seam, on the indigo gradient (`public/favicon.svg`, `assets/icon-*.svg`, `LogoMark` in `src/components/Logo.tsx`). Wordmark: `KAKISHA` in angular strokes, first K in brand indigo (`Logo`, `assets/wordmark.svg`, splash). Keep these in step. Android launcher icons and splash are generated from `assets/` with `npx capacitor-assets generate --android` (it also reformats `AndroidManifest.xml`; revert that file), then a new APK is needed. Old ideas are kept in `assets/logo-ideas/`.
+
 ## Source map
 `src/pages` screens; `src/components` shared UI (`OrderDialog`, `OrderEntries`, `RefundBuyout`, `SalaryPayments`, `ui.tsx` incl. `HintButton`, the (i) button that shows a card's explanation in a small popup; use it instead of inline hint text on new cards); `src/lib` logic (`repo.ts` data access incl. demo twin, `hooks.ts` queries, `strings.ts` all Georgian text, `mock.ts` demo data).
