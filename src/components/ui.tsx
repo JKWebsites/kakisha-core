@@ -6,6 +6,7 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from 'react'
+import { useBackLayer } from '@/lib/backLayer'
 import { cn } from '@/lib/utils'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
@@ -75,6 +76,7 @@ export function Modal({
   onClose: () => void
   children: ReactNode
 }) {
+  useBackLayer(true, onClose)
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4"
@@ -160,6 +162,7 @@ export function ConfirmDialog({
   onConfirm: () => void
   onCancel: () => void
 }) {
+  useBackLayer(true, onCancel)
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4"

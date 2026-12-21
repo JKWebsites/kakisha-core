@@ -24,6 +24,7 @@ import {
   type Status,
 } from '@/types'
 import { StatusBadge } from './OrderCard'
+import { useBackLayer } from '@/lib/backLayer'
 import { OrderEntries } from './OrderEntries'
 import { RefundBuyout } from './RefundBuyout'
 import { SalaryPayments } from './SalaryPayments'
@@ -211,6 +212,9 @@ export function OrderDialog({
     setError('')
     setEditing(false)
   }
+
+  // phone back button: from the edit form, step back to the read-only view first
+  useBackLayer(!!order && editing, backToView)
 
   if (order && !editing) {
     const dl = deadlineInfo(order.deadline, order.status)
