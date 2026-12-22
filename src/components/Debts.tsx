@@ -1,14 +1,16 @@
 import { Pencil, Plus } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { useAddDebtEntry, useSaveDebt } from '@/lib/hooks'
+import { addMonths } from '@/lib/due'
+import { useAddDebtEntry, useAddSchedule, useSaveDebt } from '@/lib/hooks'
 import type { DebtBalance } from '@/lib/debts'
 import { t } from '@/lib/strings'
 import { cn, formatMoney, toIsoDate } from '@/lib/utils'
-import { CURRENCIES, type Currency, type Debt, type DebtEntryKind, type DebtKind } from '@/types'
+import { CURRENCIES, type Currency, type Debt, type DebtEntryKind, type DebtKind, type DueKind } from '@/types'
 import { Button, Card, Field, Input, Modal, ModalFooter, Select } from './ui'
 
 const KINDS: DebtKind[] = ['card', 'credit_line', 'loan', 'other']
 const ENTRY_KINDS: DebtEntryKind[] = ['draw', 'repayment', 'fee', 'opening']
+const DUE_KINDS: DueKind[] = ['repayment', 'fee']
 
 function DebtDialog({ debt, onClose }: { debt?: Debt; onClose: () => void }) {
   const save = useSaveDebt()
@@ -17,6 +19,10 @@ function DebtDialog({ debt, onClose }: { debt?: Debt; onClose: () => void }) {
   const [currency, setCurrency] = useState<Currency>(debt?.currency ?? 'GEL')
   const [limit, setLimit] = useState(debt?.credit_limit ? String(debt.credit_limit) : '')
   const [active, setActive] = useState(debt?.active ?? true)
+  const [dueDay, setDueDay] = useState(debt?.due_day ? String(debt.due_day) : '')
+  const [dueAmount, setDueAmount] = useState(debt?.due_amount ? String(debt.due_amount) : '')
+  const [dueKind, setDueKind] = useState<DueKind>(debt?.due_kind ?? 'repayment')
+  const [dueNote, setDueNote] = useState(debt?.due_note ?? '')
   const [error, setError] = useState('')
 
   const submit = (e: FormEvent) => {
@@ -24,7 +30,19 @@ function DebtDialog({ debt, onClose }: { debt?: Debt; onClose: () => void }) {
     setError('')
     save.mutate(
       {
-        input: { name: name.trim(), kind, currency, credit_limit: limit ? Number(limit) : null, active },
+        input: {
+          name: name.trim(),
+          kind,
+          currency,
+          credit_limit: limit ? Number(limit) : null,
+          active,
+          due_day: dueDay ? Number(dueDay) : null,
+          due_amount: dueDay && dueAmount ? Number(dueAmount) : null,
+          due_kind: dueKind,
+          // a new or changed day starts counting from today
+          due_from: !dueDay ? null : debt?.due_day === Number(dueDay) && debt.due_from ? debt.due_from : toIsoDate(new Date()),
+          due_note: dueNote.trim(),
+        },
         id: debt?.id,
       },
       { onSuccess: onClose, onError: (err) => setError(err.message) },
@@ -59,6 +77,34 @@ function DebtDialog({ debt, onClose }: { debt?: Debt; onClose: () => void }) {
           <Field label={t.debt.limit}>
             <Input type="number" min="0.01" step="0.01" placeholder="0" value={limit} onChange={(e) => setLimit(e.target.value)} />
           </Field>
+        </div>
+        <div className="space-y-3 rounded-xl border border-slate-200 p-3">
+          <div className="text-sm font-medium">{t.debt.rule}</div>
+          <p className="text-xs text-slate-500">{t.debt.ruleHint}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label={t.debt.ruleDay}>
+              <Input type="number" min="1" max="31" step="1" placeholder="25" value={dueDay} onChange={(e) => setDueDay(e.target.value)} />
+            </Field>
+            <Field label={t.debt.ruleKind}>
+              <Select value={dueKind} onChange={(e) => setDueKind(e.target.value as DueKind)}>
+                {DUE_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {t.debt.entryKind[k]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          {dueDay && (
+            <>
+              <Field label={t.debt.ruleAmount}>
+                <Input type="number" min="0.01" step="0.01" placeholder="0" value={dueAmount} onChange={(e) => setDueAmount(e.target.value)} />
+              </Field>
+              <Field label={t.debt.ruleNote}>
+                <Input value={dueNote} onChange={(e) => setDueNote(e.target.value)} />
+              </Field>
+            </>
+          )}
         </div>
         {debt && (
           <Field label={t.debt.status}>
@@ -135,11 +181,77 @@ function DebtEntryDialog({ debt, onClose }: { debt: Debt; onClose: () => void })
   )
 }
 
+/** One-off planned payment with an amount; "months" repeats it monthly, e.g. 12 equal installments. */
+function PlanDialog({ debt, onClose }: { debt: Debt; onClose: () => void }) {
+  const add = useAddSchedule()
+  const [kind, setKind] = useState<DueKind>('repayment')
+  const [amount, setAmount] = useState('')
+  const [date, setDate] = useState(toIsoDate(new Date()))
+  const [months, setMonths] = useState('')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    const n = Math.min(60, Math.max(1, Math.floor(Number(months) || 1)))
+    const rows = Array.from({ length: n }, (_, i) => ({
+      debt_id: debt.id,
+      due_date: addMonths(date, i),
+      amount: Number(amount),
+      kind,
+      note: note.trim(),
+      recurring: false,
+      skipped: false,
+      entry_id: null,
+    }))
+    add.mutate(rows, { onSuccess: onClose, onError: (err) => setError(err.message) })
+  }
+
+  return (
+    <Modal title={`${t.due.planTitle} · ${debt.name}`} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-3">
+        <Field label={t.debt.ruleKind}>
+          <Select value={kind} onChange={(e) => setKind(e.target.value as DueKind)}>
+            {DUE_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {t.debt.entryKind[k]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={`${t.payroll.amount} (${debt.currency})`}>
+          <Input type="number" min="0.01" step="0.01" required autoFocus placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </Field>
+        <Field label={t.due.date}>
+          <Input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
+        <Field label={t.due.times}>
+          <Input type="number" min="1" max="60" step="1" placeholder="1" value={months} onChange={(e) => setMonths(e.target.value)} />
+        </Field>
+        <Field label={t.payroll.note}>
+          <Input value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        <ModalFooter className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {t.action.cancel}
+          </Button>
+          <Button type="submit" disabled={add.isPending}>
+            {t.action.save}
+          </Button>
+        </ModalFooter>
+      </form>
+    </Modal>
+  )
+}
+
 /** Cards, credit lines and loans with what is owed on each. Closed debts show only while money is owed. */
 export function DebtsSection({ balances, heading }: { balances: DebtBalance[]; heading: ReactNode }) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Debt | null>(null)
   const [entryFor, setEntryFor] = useState<Debt | null>(null)
+  const [planFor, setPlanFor] = useState<Debt | null>(null)
   const shown = balances.filter((b) => b.debt.active || Math.abs(b.owed) > 0.005)
 
   return (
@@ -183,9 +295,20 @@ export function DebtsSection({ balances, heading }: { balances: DebtBalance[]; h
                   </span>
                 </div>
               )}
-              <Button variant="secondary" className="mt-3 w-full" onClick={() => setEntryFor(debt)}>
-                {t.debt.entry}
-              </Button>
+              {debt.due_day && (
+                <div className="mt-1 text-xs text-slate-500">
+                  {t.due.repeating}: {debt.due_day}
+                  {debt.due_amount ? ` · ${formatMoney(debt.due_amount, debt.currency)}` : ''}
+                </div>
+              )}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Button variant="secondary" onClick={() => setEntryFor(debt)}>
+                  {t.debt.entry}
+                </Button>
+                <Button variant="secondary" onClick={() => setPlanFor(debt)}>
+                  {t.due.plan}
+                </Button>
+              </div>
             </Card>
           ))}
         </div>
@@ -193,6 +316,7 @@ export function DebtsSection({ balances, heading }: { balances: DebtBalance[]; h
       {adding && <DebtDialog onClose={() => setAdding(false)} />}
       {editing && <DebtDialog debt={editing} onClose={() => setEditing(null)} />}
       {entryFor && <DebtEntryDialog debt={entryFor} onClose={() => setEntryFor(null)} />}
+      {planFor && <PlanDialog debt={planFor} onClose={() => setPlanFor(null)} />}
     </div>
   )
 }

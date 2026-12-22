@@ -5,6 +5,8 @@ import type {
   DebtEntry,
   DebtEntryInput,
   DebtInput,
+  DebtScheduleInput,
+  DebtScheduleRow,
   Employee,
   AppNotification,
   EntryInput,
@@ -17,6 +19,7 @@ import type {
   SalaryType,
   SpecialistReport,
 } from '@/types'
+import type { DueItem } from './due'
 import { buildSpecialistReport } from './report'
 import { percentFor } from './utils'
 import { seedEmployees, seedOrders } from './mock'
@@ -42,6 +45,7 @@ const KEY_CAPITAL = 'kakisha.capital'
 const noCapital = (): CapitalEntry[] => []
 const KEY_DEBTS = 'kakisha.debts'
 const KEY_DEBT_ENTRIES = 'kakisha.debtEntries'
+const KEY_DEBT_SCHEDULE = 'kakisha.debtSchedule'
 const KEY_NOTES = 'kakisha.notifications'
 const seedNotes = (): AppNotification[] => [
   ['K-26-0001', '2 დღით გადაცილებულია', 0],
@@ -369,10 +373,19 @@ export const repo = {
 
   /** Cards, credit lines and loans. Managers only (RLS). */
   async listDebts(): Promise<Debt[]> {
-    if (!supabase) return read<Debt>(KEY_DEBTS, () => [])
+    const fix = (d: Debt): Debt => ({
+      ...d,
+      credit_limit: d.credit_limit == null ? null : Number(d.credit_limit),
+      due_day: d.due_day ?? null,
+      due_amount: d.due_amount == null ? null : Number(d.due_amount),
+      due_kind: d.due_kind ?? 'repayment',
+      due_from: d.due_from ?? null,
+      due_note: d.due_note ?? '',
+    })
+    if (!supabase) return read<Debt>(KEY_DEBTS, () => []).map(fix)
     const { data, error } = await supabase.from('debts').select('*').order('created_at')
     fail(error)
-    return (data as Debt[]).map((d) => ({ ...d, credit_limit: d.credit_limit === null ? null : Number(d.credit_limit) }))
+    return (data as Debt[]).map(fix)
   },
 
   async saveDebt(input: DebtInput, id?: string): Promise<void> {
@@ -383,6 +396,106 @@ export const repo = {
       return
     }
     fail((await (id ? supabase.from('debts').update(input).eq('id', id) : supabase.from('debts').insert(input))).error)
+  },
+
+  async listSchedule(): Promise<DebtScheduleRow[]> {
+    const fix = (r: DebtScheduleRow): DebtScheduleRow => ({ ...r, amount: r.amount == null ? null : Number(r.amount) })
+    if (!supabase) return read<DebtScheduleRow>(KEY_DEBT_SCHEDULE, () => []).map(fix)
+    const { data, error } = await supabase.from('debt_schedule').select('*').order('due_date')
+    fail(error)
+    return (data as DebtScheduleRow[]).map(fix)
+  },
+
+  async addSchedule(rows: DebtScheduleInput[]): Promise<void> {
+    if (!supabase) {
+      const made = rows.map((r) => ({ ...r, id: crypto.randomUUID(), created_at: new Date().toISOString() }))
+      write(KEY_DEBT_SCHEDULE, [...read<DebtScheduleRow>(KEY_DEBT_SCHEDULE, () => []), ...made])
+      return
+    }
+    fail((await supabase.from('debt_schedule').insert(rows)).error)
+  },
+
+  /** Skip one pending payment: a planned row is marked, a repeating date is remembered as skipped. */
+  async skipDue(item: DueItem): Promise<void> {
+    if (!supabase) {
+      const list = read<DebtScheduleRow>(KEY_DEBT_SCHEDULE, () => [])
+      if (item.scheduleId) {
+        write(KEY_DEBT_SCHEDULE, list.map((r) => (r.id === item.scheduleId ? { ...r, skipped: true } : r)))
+      } else {
+        const row: DebtScheduleRow = {
+          id: crypto.randomUUID(),
+          debt_id: item.debtId,
+          due_date: item.date,
+          amount: item.amount,
+          kind: item.kind,
+          note: '',
+          recurring: true,
+          skipped: true,
+          entry_id: null,
+          created_at: new Date().toISOString(),
+        }
+        write(KEY_DEBT_SCHEDULE, [...list.filter((r) => !(r.recurring && r.debt_id === item.debtId && r.due_date === item.date)), row])
+      }
+      return
+    }
+    if (item.scheduleId) {
+      fail((await supabase.from('debt_schedule').update({ skipped: true }).eq('id', item.scheduleId)).error)
+    } else {
+      fail(
+        (
+          await supabase.from('debt_schedule').upsert(
+            { debt_id: item.debtId, due_date: item.date, amount: item.amount, kind: item.kind, recurring: true, skipped: true, entry_id: null },
+            { onConflict: 'debt_id,due_date,recurring' },
+          )
+        ).error,
+      )
+    }
+  },
+
+  /** Pay a pending payment: creates the real entry and settles the item together. */
+  async payDue(p: { item: DueItem; amount: number; entry_date: string; note: string }): Promise<void> {
+    const { item } = p
+    if (!supabase) {
+      const entryId = crypto.randomUUID()
+      const now = new Date().toISOString()
+      write(KEY_DEBT_ENTRIES, [
+        { id: entryId, debt_id: item.debtId, kind: item.kind, amount: p.amount, note: p.note, entry_date: p.entry_date, created_at: now },
+        ...read<DebtEntry>(KEY_DEBT_ENTRIES, () => []),
+      ])
+      const list = read<DebtScheduleRow>(KEY_DEBT_SCHEDULE, () => [])
+      if (item.scheduleId) {
+        write(KEY_DEBT_SCHEDULE, list.map((r) => (r.id === item.scheduleId ? { ...r, entry_id: entryId } : r)))
+      } else {
+        const row: DebtScheduleRow = {
+          id: crypto.randomUUID(),
+          debt_id: item.debtId,
+          due_date: item.date,
+          amount: item.amount,
+          kind: item.kind,
+          note: '',
+          recurring: true,
+          skipped: false,
+          entry_id: entryId,
+          created_at: now,
+        }
+        write(KEY_DEBT_SCHEDULE, [...list.filter((r) => !(r.recurring && r.debt_id === item.debtId && r.due_date === item.date)), row])
+      }
+      return
+    }
+    fail(
+      (
+        await supabase.rpc('pay_debt_due', {
+          p_debt: item.debtId,
+          p_due_date: item.date,
+          p_schedule: item.scheduleId ?? null,
+          p_kind: item.kind,
+          p_amount: p.amount,
+          p_entry_date: p.entry_date,
+          p_note: p.note,
+          p_planned: item.amount,
+        })
+      ).error,
+    )
   },
 
   async listDebtEntries(): Promise<DebtEntry[]> {
@@ -407,6 +520,10 @@ export const repo = {
   async deleteDebtEntry(id: string): Promise<void> {
     if (!supabase) {
       write(KEY_DEBT_ENTRIES, read<DebtEntry>(KEY_DEBT_ENTRIES, () => []).filter((e) => e.id !== id))
+      write(
+        KEY_DEBT_SCHEDULE,
+        read<DebtScheduleRow>(KEY_DEBT_SCHEDULE, () => []).map((r) => (r.entry_id === id ? { ...r, entry_id: null } : r)),
+      )
       return
     }
     fail((await supabase.from('debt_entries').delete().eq('id', id)).error)

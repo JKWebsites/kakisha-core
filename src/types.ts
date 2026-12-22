@@ -147,10 +147,35 @@ export interface Debt {
   credit_limit: number | null
   /** false = closed: hidden once nothing is owed */
   active: boolean
+  /** repeating payment rule: every month on this day; amount optional (unknown is fine) */
+  due_day: number | null
+  due_amount: number | null
+  due_kind: DueKind
+  /** the rule applies from this date on */
+  due_from: string | null
+  due_note: string
   created_at: string
 }
 
 export type DebtInput = Omit<Debt, 'id' | 'created_at'>
+
+export type DueKind = 'repayment' | 'fee'
+
+/** One-off planned payment, or (recurring) the memory of a paid/skipped date of the repeating rule. */
+export interface DebtScheduleRow {
+  id: string
+  debt_id: string
+  due_date: string
+  amount: number | null
+  kind: DueKind
+  note: string
+  recurring: boolean
+  skipped: boolean
+  entry_id: string | null
+  created_at: string
+}
+
+export type DebtScheduleInput = Omit<DebtScheduleRow, 'id' | 'created_at'>
 
 /** draw = money received, repayment = principal paid back, fee = interest/fees paid, opening = balance owed before the app */
 export type DebtEntryKind = 'draw' | 'repayment' | 'fee' | 'opening'

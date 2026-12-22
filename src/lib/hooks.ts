@@ -75,13 +75,18 @@ const useDebtMutation = <T,>(fn: (v: T) => Promise<void>) => {
       Promise.all([
         qc.invalidateQueries({ queryKey: ['debts'] }),
         qc.invalidateQueries({ queryKey: ['debtEntries'] }),
+        qc.invalidateQueries({ queryKey: ['debtSchedule'] }),
       ]),
   })
 }
+export const useDebtSchedule = () => useQuery({ queryKey: ['debtSchedule'], queryFn: repo.listSchedule })
 export const useSaveDebt = () =>
   useDebtMutation((v: { input: import('@/types').DebtInput; id?: string }) => repo.saveDebt(v.input, v.id))
 export const useAddDebtEntry = () => useDebtMutation(repo.addDebtEntry)
 export const useDeleteDebtEntry = () => useDebtMutation(repo.deleteDebtEntry)
+export const useAddSchedule = () => useDebtMutation(repo.addSchedule)
+export const useSkipDue = () => useDebtMutation(repo.skipDue)
+export const usePayDue = () => useDebtMutation(repo.payDue)
 
 export const useAddEntry = () => useEntryMutation(repo.addEntry)
 export const useDeleteEntry = () => useEntryMutation(repo.deleteEntry)

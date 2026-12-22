@@ -2,6 +2,7 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useMemo, useState, type FormEvent } from 'react'
 import { LedgerHistory } from '@/components/LedgerHistory'
+import { DueSummary } from '@/components/Upcoming'
 import { PaidWith } from '@/components/PaidWith'
 import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
 import { Button, Card, Field, HintButton, Input, Modal, ModalFooter, Select } from '@/components/ui'
@@ -203,6 +204,8 @@ export default function Capital() {
           ))}
         </div>
       )}
+
+      <DueSummary />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">{t.capital.period}</h2>
