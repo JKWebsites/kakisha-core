@@ -28,6 +28,6 @@ Internal order-management web app (React + Supabase, Georgian UI) for a door and
 ## Code conventions
 - Money is per currency (GEL, USD, EUR); never add different currencies together.
 - "Dead" orders (`cancelled`, `problem`, see `isDead` in `src/types.ts`) are excluded from expected income, expenses, salary, counters, reminders and the kanban board. Any new total must decide how it treats them.
-- Capital data (`capital_entries`) is manager-only; keep new money pages behind `isManager` and RLS, and keep specialists out of the Employees and Capital pages.
+- Capital and debt data (`capital_entries`, `debts`, `debt_entries`) is manager-only; keep new money pages behind `isManager` and RLS, and keep specialists out of the Employees and Capital pages.
 - Dialogs use `Modal` / `ConfirmDialog` from `src/components/ui.tsx`; they register with `src/lib/backLayer.ts` so the Android back button closes them. New overlays must do the same.
 - Keep code comments short.

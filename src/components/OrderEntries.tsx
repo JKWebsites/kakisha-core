@@ -3,6 +3,7 @@ import { useAddEntry, useDeleteEntry, useEntries, useSetMaterialsDone, useSetRef
 import { t } from '@/lib/strings'
 import { formatDate, formatMoney, toIsoDate } from '@/lib/utils'
 import type { Order, OrderEntry } from '@/types'
+import { PaidWith } from './PaidWith'
 import { Button, ConfirmDialog, Input } from './ui'
 
 /**
@@ -25,6 +26,7 @@ export function OrderEntries({
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState('')
   const [note, setNote] = useState('')
+  const [debtId, setDebtId] = useState('')
   const [error, setError] = useState('')
   const [removing, setRemoving] = useState<OrderEntry | null>(null)
 
@@ -46,6 +48,7 @@ export function OrderEntries({
     setAmount('')
     setDate(toIsoDate(new Date()))
     setNote('')
+    setDebtId('')
     setError('')
     setAdding(true)
   }
@@ -60,6 +63,7 @@ export function OrderEntries({
         currency: order.currency,
         note: note.trim(),
         paid_on: date,
+        debt_id: kind === 'material' && debtId ? debtId : null,
       },
       { onSuccess: () => setAdding(false), onError: (err) => setError(err.message) },
     )
@@ -95,6 +99,7 @@ export function OrderEntries({
                 <div className="font-medium">{formatMoney(x.amount, x.currency)}</div>
                 <div className="text-xs text-slate-500">
                   {formatDate(x.paid_on)}
+                  {x.debt_id && ` · ${t.debt.onDebt}`}
                   {x.note && ` · ${x.note}`}
                 </div>
               </div>
@@ -121,6 +126,7 @@ export function OrderEntries({
           />
           <Input type="date" required aria-label={t.entry.date} value={date} onChange={(e) => setDate(e.target.value)} />
           <Input placeholder={t.payroll.note} aria-label={t.payroll.note} value={note} onChange={(e) => setNote(e.target.value)} />
+          {kind === 'material' && <PaidWith currency={order.currency} value={debtId} onChange={setDebtId} />}
           {over && <p className="text-xs text-amber-600">{t.entry.over}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setAdding(false)}>

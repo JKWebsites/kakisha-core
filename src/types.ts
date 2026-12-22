@@ -57,6 +57,8 @@ export interface SalaryPayment {
   currency: Currency
   note: string
   paid_on: string
+  /** set when paid with a debt (card, loan): cash is not touched */
+  debt_id?: string | null
   created_at: string
 }
 
@@ -73,6 +75,8 @@ export interface OrderEntry {
   currency: Currency
   note: string
   paid_on: string
+  /** set when paid with a debt (material only): cash is not touched */
+  debt_id?: string | null
   created_at: string
 }
 
@@ -101,6 +105,8 @@ export interface CapitalEntry {
   category: string
   note: string
   entry_date: string
+  /** set when a general expense was paid with a debt: cash is not touched */
+  debt_id?: string | null
   created_at: string
 }
 
@@ -129,3 +135,34 @@ export interface Employee {
   salary_type: SalaryType
   salary_value: number
 }
+
+export type DebtKind = 'card' | 'credit_line' | 'loan' | 'other'
+
+/** A card, credit line or loan. Owed amount is worked out from its entries (`src/lib/debts.ts`). */
+export interface Debt {
+  id: string
+  name: string
+  kind: DebtKind
+  currency: Currency
+  credit_limit: number | null
+  /** false = closed: hidden once nothing is owed */
+  active: boolean
+  created_at: string
+}
+
+export type DebtInput = Omit<Debt, 'id' | 'created_at'>
+
+/** draw = money received, repayment = principal paid back, fee = interest/fees paid, opening = balance owed before the app */
+export type DebtEntryKind = 'draw' | 'repayment' | 'fee' | 'opening'
+
+export interface DebtEntry {
+  id: string
+  debt_id: string
+  kind: DebtEntryKind
+  amount: number
+  note: string
+  entry_date: string
+  created_at: string
+}
+
+export type DebtEntryInput = Omit<DebtEntry, 'id' | 'created_at'>

@@ -4,6 +4,7 @@ import { useAddPayment, useDeletePayment, useEmployees, usePayments, useSetSalar
 import { t } from '@/lib/strings'
 import { cn, formatDate, formatMoney, orderCosts, toIsoDate } from '@/lib/utils'
 import { isDead, type Order, type SalaryPayment } from '@/types'
+import { PaidWith } from './PaidWith'
 import { Button, ConfirmDialog, Input } from './ui'
 
 /** Salary handed out for one order. Managers record it; the assignee sees their own, read-only. */
@@ -18,6 +19,7 @@ export function SalaryPayments({ order }: { order: Order }) {
   const [adding, setAdding] = useState(false)
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
+  const [debtId, setDebtId] = useState('')
   const [date, setDate] = useState('')
   const [error, setError] = useState('')
   const [removing, setRemoving] = useState<SalaryPayment | null>(null)
@@ -57,6 +59,7 @@ export function SalaryPayments({ order }: { order: Order }) {
         currency: order.currency,
         note: note.trim(),
         paid_on: date,
+        debt_id: debtId || null,
       },
       {
         onSuccess: () => {
@@ -101,6 +104,7 @@ export function SalaryPayments({ order }: { order: Order }) {
                 <div className="font-medium">{formatMoney(p.amount, p.currency)}</div>
                 <div className="text-xs text-slate-500">
                   {formatDate(p.paid_on)} · {employees.find((e) => e.id === p.employee_id)?.full_name}
+                  {p.debt_id && isManager && ` · ${t.debt.onDebt}`}
                   {p.note && ` · ${p.note}`}
                 </div>
               </div>
@@ -131,6 +135,7 @@ export function SalaryPayments({ order }: { order: Order }) {
             />
             <Input type="date" required aria-label={t.entry.date} value={date} onChange={(e) => setDate(e.target.value)} />
             <Input placeholder={t.payroll.note} aria-label={t.payroll.note} value={note} onChange={(e) => setNote(e.target.value)} />
+            <PaidWith currency={order.currency} value={debtId} onChange={setDebtId} />
             {over && <p className="text-xs text-amber-600">{t.payroll.over}</p>}
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => setAdding(false)}>
@@ -148,6 +153,7 @@ export function SalaryPayments({ order }: { order: Order }) {
             onClick={() => {
               setAmount('')
               setNote('')
+              setDebtId('')
               setError('')
               setDate(toIsoDate(new Date()))
               setAdding(true)

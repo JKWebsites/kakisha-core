@@ -1,6 +1,10 @@
 import type {
   CapitalEntry,
   CapitalInput,
+  Debt,
+  DebtEntry,
+  DebtEntryInput,
+  DebtInput,
   Employee,
   AppNotification,
   EntryInput,
@@ -36,6 +40,8 @@ const noPayments = (): SalaryPayment[] => []
 const KEY_ENTRIES = 'kakisha.entries'
 const KEY_CAPITAL = 'kakisha.capital'
 const noCapital = (): CapitalEntry[] => []
+const KEY_DEBTS = 'kakisha.debts'
+const KEY_DEBT_ENTRIES = 'kakisha.debtEntries'
 const KEY_NOTES = 'kakisha.notifications'
 const seedNotes = (): AppNotification[] => [
   ['K-26-0001', '2 დღით გადაცილებულია', 0],
@@ -359,6 +365,51 @@ export const repo = {
       return
     }
     fail((await supabase.from('capital_entries').delete().eq('id', id)).error)
+  },
+
+  /** Cards, credit lines and loans. Managers only (RLS). */
+  async listDebts(): Promise<Debt[]> {
+    if (!supabase) return read<Debt>(KEY_DEBTS, () => [])
+    const { data, error } = await supabase.from('debts').select('*').order('created_at')
+    fail(error)
+    return (data as Debt[]).map((d) => ({ ...d, credit_limit: d.credit_limit === null ? null : Number(d.credit_limit) }))
+  },
+
+  async saveDebt(input: DebtInput, id?: string): Promise<void> {
+    if (!supabase) {
+      const list = read<Debt>(KEY_DEBTS, () => [])
+      if (id) write(KEY_DEBTS, list.map((d) => (d.id === id ? { ...d, ...input } : d)))
+      else write(KEY_DEBTS, [...list, { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() }])
+      return
+    }
+    fail((await (id ? supabase.from('debts').update(input).eq('id', id) : supabase.from('debts').insert(input))).error)
+  },
+
+  async listDebtEntries(): Promise<DebtEntry[]> {
+    if (!supabase) return read<DebtEntry>(KEY_DEBT_ENTRIES, () => [])
+    const { data, error } = await supabase
+      .from('debt_entries')
+      .select('*')
+      .order('entry_date', { ascending: false })
+    fail(error)
+    return (data as DebtEntry[]).map((e) => ({ ...e, amount: Number(e.amount) }))
+  },
+
+  async addDebtEntry(input: DebtEntryInput): Promise<void> {
+    if (!supabase) {
+      const row = { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() }
+      write(KEY_DEBT_ENTRIES, [row, ...read<DebtEntry>(KEY_DEBT_ENTRIES, () => [])])
+      return
+    }
+    fail((await supabase.from('debt_entries').insert(input)).error)
+  },
+
+  async deleteDebtEntry(id: string): Promise<void> {
+    if (!supabase) {
+      write(KEY_DEBT_ENTRIES, read<DebtEntry>(KEY_DEBT_ENTRIES, () => []).filter((e) => e.id !== id))
+      return
+    }
+    fail((await supabase.from('debt_entries').delete().eq('id', id)).error)
   },
 
   /** Managers get every payment; a specialist's query returns only their own (RLS). */

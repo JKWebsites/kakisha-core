@@ -65,6 +65,24 @@ const useCapitalMutation = <T,>(fn: (v: T) => Promise<void>) => {
 export const useAddCapital = () => useCapitalMutation(repo.addCapital)
 export const useDeleteCapital = () => useCapitalMutation(repo.deleteCapital)
 
+export const useDebts = () => useQuery({ queryKey: ['debts'], queryFn: repo.listDebts })
+export const useDebtEntries = () => useQuery({ queryKey: ['debtEntries'], queryFn: repo.listDebtEntries })
+const useDebtMutation = <T,>(fn: (v: T) => Promise<void>) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ['debts'] }),
+        qc.invalidateQueries({ queryKey: ['debtEntries'] }),
+      ]),
+  })
+}
+export const useSaveDebt = () =>
+  useDebtMutation((v: { input: import('@/types').DebtInput; id?: string }) => repo.saveDebt(v.input, v.id))
+export const useAddDebtEntry = () => useDebtMutation(repo.addDebtEntry)
+export const useDeleteDebtEntry = () => useDebtMutation(repo.deleteDebtEntry)
+
 export const useAddEntry = () => useEntryMutation(repo.addEntry)
 export const useDeleteEntry = () => useEntryMutation(repo.deleteEntry)
 
