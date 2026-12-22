@@ -1,4 +1,4 @@
-import { Bell, BarChart3, Home, KanbanSquare, LogOut, Menu, Users, Wallet, X } from 'lucide-react'
+import { Bell, BarChart3, CreditCard, Home, KanbanSquare, LogOut, Menu, Users, Wallet, X } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { useBackLayer } from '@/lib/backLayer'
@@ -67,6 +67,7 @@ export function Layout() {
   const manage = isManager
     ? [
         { to: '/capital', label: t.nav.capital, icon: Wallet },
+        { to: '/credit', label: t.nav.credit, icon: CreditCard },
         { to: '/employees', label: t.nav.employees, icon: Users },
       ]
     : []
@@ -95,8 +96,8 @@ export function Layout() {
         <nav className="space-y-1">
           {[...main, ...manage].map(({ to, label, icon: Icon }) => (
             <NavLink key={to} to={to} end={to === '/'} className={link(false)}>
-              <Icon size={18} />
-              {label}
+              <Icon size={18} className="shrink-0" />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
             </NavLink>
           ))}
           <NavLink to="/notifications" className={link(false)}>
@@ -202,8 +203,8 @@ export function Layout() {
             </div>
             {manage.map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} className={link(false)} onClick={(e) => goFromMenu(e, to)}>
-                <Icon size={18} />
-                {label}
+                <Icon size={18} className="shrink-0" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
               </NavLink>
             ))}
           </div>

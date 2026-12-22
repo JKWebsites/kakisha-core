@@ -1,5 +1,5 @@
 import { Pencil, Plus } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAddDebtEntry, useSaveDebt } from '@/lib/hooks'
 import type { DebtBalance } from '@/lib/debts'
 import { t } from '@/lib/strings'
@@ -136,7 +136,7 @@ function DebtEntryDialog({ debt, onClose }: { debt: Debt; onClose: () => void })
 }
 
 /** Cards, credit lines and loans with what is owed on each. Closed debts show only while money is owed. */
-export function DebtsSection({ balances }: { balances: DebtBalance[] }) {
+export function DebtsSection({ balances, heading }: { balances: DebtBalance[]; heading: ReactNode }) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Debt | null>(null)
   const [entryFor, setEntryFor] = useState<Debt | null>(null)
@@ -145,7 +145,7 @@ export function DebtsSection({ balances }: { balances: DebtBalance[] }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">{t.debt.title}</h2>
+        {heading}
         <Button variant="secondary" onClick={() => setAdding(true)}>
           <Plus size={16} />
           {t.debt.add}

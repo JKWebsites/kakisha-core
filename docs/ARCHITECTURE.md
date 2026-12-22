@@ -47,10 +47,11 @@ Manager/developer only (route guard, menu, and RLS on the table). `capital_entri
 - Period part: **income** = sum of all incoming ledger rows in the period (client payments, buyouts, deposits); **outcome** = sum of all outgoing rows (materials, salary, refunds, general expenses, withdrawals). It is a plain total of known transactions, not profit.
 - The history list is paged, 20 rows per page.
 
-### Debts (cards, credit lines, loans; `src/components/Debts.tsx`, `src/lib/debts.ts`)
+### Debts (cards, credit lines, loans; page `src/pages/Credit.tsx` at `/credit`, `src/components/Debts.tsx`, `src/lib/debts.ts`)
 Tables `debts` (name, kind card/credit_line/loan/other, currency, optional limit, active) and `debt_entries` (kind `draw` money received, `repayment` principal paid back, `fee` interest/fees paid, `opening` balance owed before the app). Manager-only, RLS, entries are deleted not edited. **Owed** = draws + opening + everything "paid with" the debt - repayments (`debtBalances`); **available credit** = limit - owed.
 - "Paid with": `order_entries` (material only), `salary_payments` and `capital_entries` (expense only) have an optional `debt_id` (DB checks enforce the kinds and a trigger enforces matching currency). A row with `debt_id` does NOT move cash (`noCash` in the ledger, excluded from capital in hand and from the period income/outcome), it only raises what is owed. It still counts as a cost for order profit and Analytics. The `PaidWith` select is hidden until an active debt in that currency exists.
 - A draw adds cash (+capital, +owed), a repayment removes cash (-capital, -owed), a fee removes cash only, opening changes only the owed balance. **Safe to withdraw** subtracts total owed per currency; a fourth card "დავალიანება" appears when anything is owed.
+- The Credit page (menu label "კრედიტი", page title "ბარათები და სესხები") lists the debts and their own history (`LedgerHistory`, shared with Capital, filterable by debt). Capital keeps the "დავალიანება" card, which links to it. Menu labels must stay short: the owner uses 1.5x text, and nav items wrap safely (`min-w-0`, icon `shrink-0`).
 - Not tracked on purpose: interest accrual, payment schedules, due dates.
 
 ## Paging
@@ -63,7 +64,7 @@ Short CSS animations only (free, no library): classes `anim-fade`, `anim-fade-up
 `Select` in `ui.tsx` is our own dropdown (a centred card on every screen size), not the system picker. It keeps the native API: `value`, `onChange(e)` with `e.target.value`, `<option>` children (also in fragments), `disabled`, `aria-label`. It registers with `backLayer`. No `required`, `name` or form submission support: use state.
 
 ## Navigation
-The phone header (menu, logo, bell) is `sticky top-0` like the bottom bar; `scroll-below-status` includes its height in the scroll margin. Main pages (Home, Analytics, Kanban) are in the sidebar and the phone bottom bar. Management pages (Employees, Capital) are in the sidebar and, on phones, in a menu drawer (hamburger in the top bar, managers and developer only; specialists see neither the button nor the pages). The drawer is a back-button layer; its links navigate after a short delay because closing a layer rewinds history (`goFromMenu` in `Layout.tsx`).
+The phone header (menu, logo, bell) is `sticky top-0` like the bottom bar; `scroll-below-status` includes its height in the scroll margin. Main pages (Home, Analytics, Kanban) are in the sidebar and the phone bottom bar. Management pages (Capital, Credit, Employees) are in the sidebar and, on phones, in a menu drawer (hamburger in the top bar, managers and developer only; specialists see neither the button nor the pages). The drawer is a back-button layer; its links navigate after a short delay because closing a layer rewinds history (`goFromMenu` in `Layout.tsx`).
 
 ## Tables (see `supabase/schema.sql`, append-only history)
 `profiles` (`active` = worker status), `orders`, `salary_agreements`, `salary_payments`, `order_entries`, `capital_entries`, `push_tokens`, `reminder_runs`, `notifications`. Row security is on; the guard triggers also keep `paid`, `shipped_at` and similar fields consistent. Migrations are numbered in `supabase/migrations/`.

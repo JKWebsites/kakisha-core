@@ -20,7 +20,8 @@ export interface LedgerRow {
   debtEntryId?: string
   /** paid with a debt, or an opening balance: shown in the log but cash is not touched */
   noCash?: boolean
-  /** name of the debt this row belongs to */
+  /** the debt this row belongs to, and its name */
+  debtId?: string
   debtName?: string
 }
 
@@ -53,6 +54,7 @@ export function buildLedger(
       note: e.note,
       ref: e.order_id,
       noCash: !!e.debt_id,
+      debtId: e.debt_id ?? undefined,
       debtName: debtName(e.debt_id),
     })),
     ...payments.map((p) => ({
@@ -65,6 +67,7 @@ export function buildLedger(
       note: p.note,
       ref: name(p.employee_id),
       noCash: !!p.debt_id,
+      debtId: p.debt_id ?? undefined,
       debtName: debtName(p.debt_id),
     })),
     ...capital.map((c) => ({
@@ -78,6 +81,7 @@ export function buildLedger(
       ref: c.category,
       capitalId: c.id,
       noCash: !!c.debt_id,
+      debtId: c.debt_id ?? undefined,
       debtName: debtName(c.debt_id),
     })),
     ...debtEntries.map((d) => ({
@@ -91,6 +95,7 @@ export function buildLedger(
       ref: debtName(d.debt_id) ?? '',
       debtEntryId: d.id,
       noCash: d.kind === 'opening',
+      debtId: d.debt_id,
       debtName: debtName(d.debt_id),
     })),
   ]

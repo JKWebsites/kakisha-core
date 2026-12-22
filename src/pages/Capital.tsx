@@ -1,27 +1,25 @@
-import { Plus } from 'lucide-react'
+import { ArrowRight, Plus } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useMemo, useState, type FormEvent } from 'react'
-import { DebtsSection } from '@/components/Debts'
+import { LedgerHistory } from '@/components/LedgerHistory'
 import { PaidWith } from '@/components/PaidWith'
 import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
-import { Button, Card, ConfirmDialog, Field, HintButton, Input, Modal, ModalFooter, Pager, Select } from '@/components/ui'
-import { buildLedger, capitalSummary, type LedgerRow } from '@/lib/capital'
+import { Button, Card, Field, HintButton, Input, Modal, ModalFooter, Select } from '@/components/ui'
+import { buildLedger, capitalSummary } from '@/lib/capital'
 import { debtBalances } from '@/lib/debts'
 import {
   useAddCapital,
   useCapital,
   useDebtEntries,
   useDebts,
-  useDeleteCapital,
-  useDeleteDebtEntry,
   useEmployees,
   useEntries,
   useOrders,
   usePayments,
 } from '@/lib/hooks'
 import { t } from '@/lib/strings'
-import { usePaging } from '@/lib/usePaging'
 import { usePeriod } from '@/lib/usePeriod'
-import { cn, formatDate, formatMoney, toIsoDate } from '@/lib/utils'
+import { cn, formatMoney, toIsoDate } from '@/lib/utils'
 import { CURRENCIES, type CapitalKind, type Currency } from '@/types'
 
 const KINDS: CapitalKind[] = ['withdrawal', 'deposit', 'expense']
@@ -133,15 +131,6 @@ function AddDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
-function rowTitle(r: LedgerRow) {
-  if (r.source === 'debt') return `${t.debt.entryKind[r.kind] ?? r.kind} · ${r.ref}`
-  if (r.source === 'capital') {
-    const cat = t.capital.categories[r.kind]?.[r.ref]
-    return cat ? `${t.capital.kind[r.kind as CapitalKind]} · ${cat}` : t.capital.kind[r.kind as CapitalKind]
-  }
-  return `${t.capital.entryKind[r.kind] ?? r.kind} · ${r.ref}`
-}
-
 export default function Capital() {
   const state = usePeriod()
   const { data: orders = [] } = useOrders()
@@ -151,10 +140,7 @@ export default function Capital() {
   const { data: employees = [] } = useEmployees()
   const { data: debts = [] } = useDebts()
   const { data: debtEntries = [] } = useDebtEntries()
-  const del = useDeleteCapital()
-  const delDebt = useDeleteDebtEntry()
   const [adding, setAdding] = useState(false)
-  const [removing, setRemoving] = useState<{ kind: 'capital' | 'debt'; id: string } | null>(null)
 
   const ledger = useMemo(
     () => buildLedger(entries, payments, capital, employees, debtEntries, debts),
@@ -169,7 +155,6 @@ export default function Capital() {
   const to = toIsoDate(state.range.end)
   const rows = capitalSummary(ledger, orders, entries, payments, employees, from, to, owedByCurrency)
   const showOwed = rows.some((x) => Math.abs(x.owed) > 0.005)
-  const paging = usePaging(ledger, 20)
 
   return (
     <div className="space-y-4">
@@ -208,12 +193,16 @@ export default function Capital() {
                   </div>
                 ))}
               </div>
+              {key === 'owed' && (
+                <Link to="/credit" className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-600">
+                  {t.debt.openCredit}
+                  <ArrowRight size={14} />
+                </Link>
+              )}
             </Card>
           ))}
         </div>
       )}
-
-      <DebtsSection balances={balances} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">{t.capital.period}</h2>
@@ -246,68 +235,9 @@ export default function Capital() {
         </div>
       )}
 
-      {/* page changes scroll to this block, so the title stays above the rows */}
-      <div ref={paging.listRef} className="scroll-below-status [overflow-anchor:none]">
-      <h2 className="mb-2 font-semibold">{t.capital.history}</h2>
-      {ledger.length === 0 ? (
-        <p className="text-slate-500">{t.capital.empty}</p>
-      ) : (
-        <>
-        <Card key={paging.page} className="anim-fade-up divide-y divide-slate-100 p-0">
-          {paging.items.map((r) => (
-            <div key={r.key} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-              <div className="min-w-0 flex-1">
-                <div className="font-medium break-words">{rowTitle(r)}</div>
-                <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">
-                  {formatDate(r.date)} · {t.capital.source[r.source]}
-                  {r.noCash && r.debtName && r.source !== 'debt' && ` · ${t.debt.onDebt}: ${r.debtName}`}
-                  {r.note && ` · ${r.note}`}
-                </div>
-              </div>
-              <div
-                className={cn(
-                  'shrink-0 font-semibold',
-                  r.noCash ? 'text-slate-400' : r.amount < 0 ? 'text-red-600' : 'text-emerald-600',
-                )}
-              >
-                {r.amount > 0 && !r.noCash && '+'}
-                {formatMoney(r.amount, r.currency)}
-              </div>
-              {(r.capitalId || r.debtEntryId) && (
-                <Button
-                  variant="ghost"
-                  onClick={() =>
-                    setRemoving(
-                      r.capitalId ? { kind: 'capital', id: r.capitalId } : { kind: 'debt', id: r.debtEntryId as string },
-                    )
-                  }
-                >
-                  {t.action.delete}
-                </Button>
-              )}
-            </div>
-          ))}
-        </Card>
-        <Pager page={paging.page} pages={paging.pages} onChange={paging.setPage} />
-        </>
-      )}
-      </div>
+      <LedgerHistory rows={ledger} title={t.capital.history} empty={t.capital.empty} />
 
       {adding && <AddDialog onClose={() => setAdding(false)} />}
-      {removing && (
-        <ConfirmDialog
-          title={t.capital.confirmDelete}
-          message=""
-          confirmLabel={t.action.delete}
-          cancelLabel={t.action.cancel}
-          danger
-          busy={del.isPending || delDebt.isPending}
-          onConfirm={() =>
-            (removing.kind === 'capital' ? del : delDebt).mutate(removing.id, { onSettled: () => setRemoving(null) })
-          }
-          onCancel={() => setRemoving(null)}
-        />
-      )}
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { t } from '@/lib/strings'
 import Analytics from '@/pages/Analytics'
 import SpecialistAnalytics from '@/pages/SpecialistAnalytics'
 import Capital from '@/pages/Capital'
+import Credit from '@/pages/Credit'
 import Employees from '@/pages/Employees'
 import Home from '@/pages/Home'
 import Kanban from '@/pages/Kanban'
@@ -35,6 +36,10 @@ function Gate() {
         <Route
           path="capital"
           element={isManager ? <Capital /> : <Navigate to="/" replace />}
+        />
+        <Route
+          path="credit"
+          element={isManager ? <Credit /> : <Navigate to="/" replace />}
         />
         <Route
           path="analytics"
