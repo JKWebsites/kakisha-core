@@ -66,7 +66,9 @@ const daysBetween = (from: string, to: string) =>
   Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86_400_000)
 
 export function UpcomingPayments() {
-  const { items, debts, today } = useUpcoming()
+  const { items: all, debts, today } = useUpcoming()
+  // one row per card or loan: its closest pending payment (all is sorted by date)
+  const items = all.filter((it, i) => all.findIndex((x) => x.debtId === it.debtId) === i)
   const skip = useSkipDue()
   const [paying, setPaying] = useState<DueItem | null>(null)
   const [skipping, setSkipping] = useState<DueItem | null>(null)
