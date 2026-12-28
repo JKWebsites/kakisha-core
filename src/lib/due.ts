@@ -1,4 +1,5 @@
 import type { Debt, DebtScheduleRow, DueKind } from '@/types'
+import type { DebtBalance } from './debts'
 
 /** One payment that is still to be made: a planned one-off or a date of a debt's repeating rule. */
 export interface DueItem {
@@ -78,4 +79,34 @@ export function upcomingDue(debts: Debt[], schedule: DebtScheduleRow[], today: s
     }
   }
   return items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+}
+
+/** The closest pending payment of each debt (items come sorted by date). */
+export const firstDuePerDebt = (items: DueItem[]): DueItem[] =>
+  items.filter((it, i) => items.findIndex((x) => x.debtId === it.debtId) === i)
+
+export interface DueReserve {
+  currency: string
+  /** known first payments */
+  amount: number
+  /** debts whose first payment is not known: no plan, or a plan without an amount */
+  unknown: number
+}
+
+/**
+ * What "safe to withdraw" keeps back for debts: the first pending payment of each one.
+ * A repayment is not expected while nothing is owed (a limit that is not drawn); a fee is.
+ */
+export function dueReserve(balances: DebtBalance[], items: DueItem[]): DueReserve[] {
+  const first = firstDuePerDebt(items)
+  const out = new Map<string, DueReserve>()
+  for (const { debt, owed } of balances) {
+    const item = first.find((x) => x.debtId === debt.id)
+    if (owed <= 0.005 && item?.kind !== 'fee') continue
+    const row = out.get(debt.currency) ?? { currency: debt.currency, amount: 0, unknown: 0 }
+    if (item && item.amount !== null) row.amount += item.amount
+    else row.unknown++
+    out.set(debt.currency, row)
+  }
+  return [...out.values()]
 }

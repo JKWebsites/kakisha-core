@@ -2,12 +2,13 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useMemo, useState, type FormEvent } from 'react'
 import { LedgerHistory } from '@/components/LedgerHistory'
-import { DueSummary } from '@/components/Upcoming'
+import { DueSummary, useUpcoming } from '@/components/Upcoming'
 import { PaidWith } from '@/components/PaidWith'
 import { CustomRange, PeriodSelect } from '@/components/PeriodPicker'
 import { Button, Card, Field, HintButton, Input, Modal, ModalFooter, Select } from '@/components/ui'
 import { buildLedger, capitalSummary } from '@/lib/capital'
 import { debtBalances } from '@/lib/debts'
+import { dueReserve } from '@/lib/due'
 import {
   useAddCapital,
   useCapital,
@@ -141,6 +142,7 @@ export default function Capital() {
   const { data: employees = [] } = useEmployees()
   const { data: debts = [] } = useDebts()
   const { data: debtEntries = [] } = useDebtEntries()
+  const { items: upcoming } = useUpcoming()
   const [adding, setAdding] = useState(false)
 
   const ledger = useMemo(
@@ -154,7 +156,8 @@ export default function Capital() {
   const owedByCurrency = balances.map((b) => ({ currency: b.debt.currency, amount: b.owed }))
   const from = toIsoDate(state.range.start)
   const to = toIsoDate(state.range.end)
-  const rows = capitalSummary(ledger, orders, entries, payments, employees, from, to, owedByCurrency)
+  const rows = capitalSummary(ledger, orders, entries, payments, employees, from, to, owedByCurrency, dueReserve(balances, upcoming))
+  const dueUnknown = rows.reduce((s, x) => s + x.dueUnknown, 0)
   const showOwed = rows.some((x) => Math.abs(x.owed) > 0.005)
 
   return (
@@ -194,6 +197,9 @@ export default function Capital() {
                   </div>
                 ))}
               </div>
+              {key === 'safe' && dueUnknown > 0 && (
+                <p className="mt-1 text-xs text-amber-700 [overflow-wrap:anywhere]">{t.capital.safeUnknown(dueUnknown)}</p>
+              )}
               {key === 'owed' && (
                 <Link to="/credit" className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-600">
                   {t.debt.openCredit}
