@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useMemo, useState, type FormEvent } from 'react'
-import { upcomingDue, type DueItem } from '@/lib/due'
+import { firstDuePerDebt, upcomingDue, type DueItem } from '@/lib/due'
 import { useDebtSchedule, useDebts, usePayDue, useSkipDue } from '@/lib/hooks'
 import { t } from '@/lib/strings'
 import { cn, formatDate, formatMoney, toIsoDate } from '@/lib/utils'
@@ -67,8 +67,8 @@ const daysBetween = (from: string, to: string) =>
 
 export function UpcomingPayments() {
   const { items: all, debts, today } = useUpcoming()
-  // one row per card or loan: its closest pending payment (all is sorted by date)
-  const items = all.filter((it, i) => all.findIndex((x) => x.debtId === it.debtId) === i)
+  // one row per card or loan: its closest pending payment
+  const items = firstDuePerDebt(all)
   const skip = useSkipDue()
   const [paying, setPaying] = useState<DueItem | null>(null)
   const [skipping, setSkipping] = useState<DueItem | null>(null)

@@ -81,7 +81,10 @@ const useDebtMutation = <T,>(fn: (v: T) => Promise<void>) => {
 }
 export const useDebtSchedule = () => useQuery({ queryKey: ['debtSchedule'], queryFn: repo.listSchedule })
 export const useSaveDebt = () =>
-  useDebtMutation((v: { input: import('@/types').DebtInput; id?: string }) => repo.saveDebt(v.input, v.id))
+  useDebtMutation(
+    (v: { input: import('@/types').DebtInput; id?: string; draw?: { amount: number; entry_date: string } }) =>
+      repo.saveDebt(v.input, v.id, v.draw),
+  )
 export const useAddDebtEntry = () => useDebtMutation(repo.addDebtEntry)
 export const useDeleteDebtEntry = () => useDebtMutation(repo.deleteDebtEntry)
 export const useAddSchedule = () => useDebtMutation(repo.addSchedule)

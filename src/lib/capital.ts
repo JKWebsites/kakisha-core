@@ -1,5 +1,6 @@
 import type { CapitalEntry, Currency, Debt, DebtEntry, Employee, Order, OrderEntry, SalaryPayment } from '@/types'
 import { CURRENCIES, isDead } from '@/types'
+import type { DueReserve } from './due'
 import { deadMoneyLeft, expectedExpensesLeft } from './expected'
 import { salaryLeft } from './salary'
 
@@ -112,6 +113,8 @@ export function capitalSummary(
   from: string,
   to: string,
   owedByCurrency: { currency: string; amount: number }[] = [],
+  /** first expected payment of each debt; only this is kept back from the safe sum, not the whole debt */
+  reserve: DueReserve[] = [],
 ) {
   const owedLeft = employees.flatMap((e) => salaryLeft(orders, payments, e.id))
   const expected = expectedExpensesLeft(orders, entries)
@@ -133,6 +136,7 @@ export function capitalSummary(
     const salaryDue = owedLeft.filter((x) => x.currency === currency).reduce((s, x) => s + x.amount, 0)
     const refundLeft = refunds.find((x) => x.currency === currency)?.refundLeft ?? 0
     const materialsLeft = pick(expected, currency)
+    const due = reserve.find((x) => x.currency === currency)
     // every known transaction of the period: what came in and what went out
     const income = inPeriod.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0)
     const outcome = inPeriod.filter((r) => r.amount < 0).reduce((s, r) => s - r.amount, 0)
@@ -141,7 +145,8 @@ export function capitalSummary(
       total,
       advances,
       owed,
-      safe: total - salaryDue - refundLeft - materialsLeft - owed,
+      safe: total - salaryDue - refundLeft - materialsLeft - (due?.amount ?? 0),
+      dueUnknown: due?.unknown ?? 0,
       income,
       outcome,
       used: mine.length > 0 || owed !== 0,

@@ -388,14 +388,23 @@ export const repo = {
     return (data as Debt[]).map(fix)
   },
 
-  async saveDebt(input: DebtInput, id?: string): Promise<void> {
+  /** `draw` (new loans): the amount received, recorded together with the debt. */
+  async saveDebt(input: DebtInput, id?: string, draw?: { amount: number; entry_date: string }): Promise<void> {
+    const debtId = id ?? crypto.randomUUID()
+    const entry: DebtEntryInput | null = draw ? { ...draw, debt_id: debtId, kind: 'draw', note: '' } : null
     if (!supabase) {
       const list = read<Debt>(KEY_DEBTS, () => [])
       if (id) write(KEY_DEBTS, list.map((d) => (d.id === id ? { ...d, ...input } : d)))
-      else write(KEY_DEBTS, [...list, { ...input, id: crypto.randomUUID(), created_at: new Date().toISOString() }])
+      else write(KEY_DEBTS, [...list, { ...input, id: debtId, created_at: new Date().toISOString() }])
+      if (entry) await this.addDebtEntry(entry)
       return
     }
-    fail((await (id ? supabase.from('debts').update(input).eq('id', id) : supabase.from('debts').insert(input))).error)
+    fail((await (id ? supabase.from('debts').update(input).eq('id', id) : supabase.from('debts').insert({ ...input, id: debtId }))).error)
+    if (!entry) return
+    const { error } = await supabase.from('debt_entries').insert(entry)
+    // no half-saved loan: without its draw the new debt is removed, so saving again is safe
+    if (error && !id) await supabase.from('debts').delete().eq('id', debtId)
+    fail(error)
   },
 
   async listSchedule(): Promise<DebtScheduleRow[]> {

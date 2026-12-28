@@ -18,12 +18,17 @@ function DebtDialog({ debt, onClose }: { debt?: Debt; onClose: () => void }) {
   const [kind, setKind] = useState<DebtKind>(debt?.kind ?? 'card')
   const [currency, setCurrency] = useState<Currency>(debt?.currency ?? 'GEL')
   const [limit, setLimit] = useState(debt?.credit_limit ? String(debt.credit_limit) : '')
+  const [loanAmount, setLoanAmount] = useState('')
+  const [loanDate, setLoanDate] = useState(toIsoDate(new Date()))
   const [active, setActive] = useState(debt?.active ?? true)
   const [dueDay, setDueDay] = useState(debt?.due_day ? String(debt.due_day) : '')
   const [dueAmount, setDueAmount] = useState(debt?.due_amount ? String(debt.due_amount) : '')
   const [dueKind, setDueKind] = useState<DueKind>(debt?.due_kind ?? 'repayment')
   const [dueNote, setDueNote] = useState(debt?.due_note ?? '')
   const [error, setError] = useState('')
+  // a loan has no limit: its amount is drawn at once. Older loans that carry a limit keep it.
+  const newLoan = !debt && kind === 'loan'
+  const showLimit = kind !== 'loan' || !!debt?.credit_limit
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -34,7 +39,7 @@ function DebtDialog({ debt, onClose }: { debt?: Debt; onClose: () => void }) {
           name: name.trim(),
           kind,
           currency,
-          credit_limit: limit ? Number(limit) : null,
+          credit_limit: showLimit && limit ? Number(limit) : null,
           active,
           due_day: dueDay ? Number(dueDay) : null,
           due_amount: dueDay && dueAmount ? Number(dueAmount) : null,
@@ -44,6 +49,7 @@ function DebtDialog({ debt, onClose }: { debt?: Debt; onClose: () => void }) {
           due_note: dueNote.trim(),
         },
         id: debt?.id,
+        draw: newLoan && loanAmount ? { amount: Number(loanAmount), entry_date: loanDate } : undefined,
       },
       { onSuccess: onClose, onError: (err) => setError(err.message) },
     )
@@ -74,10 +80,23 @@ function DebtDialog({ debt, onClose }: { debt?: Debt; onClose: () => void }) {
               ))}
             </Select>
           </Field>
-          <Field label={t.debt.limit}>
-            <Input type="number" min="0.01" step="0.01" placeholder="0" value={limit} onChange={(e) => setLimit(e.target.value)} />
-          </Field>
+          {showLimit && (
+            <Field label={t.debt.limit}>
+              <Input type="number" min="0.01" step="0.01" required={!debt} placeholder="0" value={limit} onChange={(e) => setLimit(e.target.value)} />
+            </Field>
+          )}
+          {newLoan && (
+            <Field label={t.debt.loanAmount}>
+              <Input type="number" min="0.01" step="0.01" placeholder="0" value={loanAmount} onChange={(e) => setLoanAmount(e.target.value)} />
+            </Field>
+          )}
         </div>
+        {newLoan && loanAmount && (
+          <Field label={t.debt.loanDate}>
+            <Input type="date" required value={loanDate} onChange={(e) => setLoanDate(e.target.value)} />
+          </Field>
+        )}
+        {!debt && <p className="text-xs text-slate-500">{newLoan ? t.debt.loanHint : t.debt.limitHint}</p>}
         <div className="space-y-3 rounded-xl border border-slate-200 p-3">
           <div className="text-sm font-medium">{t.debt.rule}</div>
           <p className="text-xs text-slate-500">{t.debt.ruleHint}</p>
@@ -128,17 +147,20 @@ function DebtDialog({ debt, onClose }: { debt?: Debt; onClose: () => void }) {
   )
 }
 
-function DebtEntryDialog({ debt, onClose }: { debt: Debt; onClose: () => void }) {
+function DebtEntryDialog({ balance, onClose }: { balance: DebtBalance; onClose: () => void }) {
+  const { debt, available } = balance
   const add = useAddDebtEntry()
   const [kind, setKind] = useState<DebtEntryKind>('draw')
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(toIsoDate(new Date()))
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
+  const overLimit = kind === 'draw' && available !== null && Number(amount) > available + 0.005
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setError('')
+    if (overLimit) return setError(t.debt.overLimit(formatMoney(Math.max(0, available ?? 0), debt.currency)))
     add.mutate(
       { debt_id: debt.id, kind, amount: Number(amount), entry_date: date, note: note.trim() },
       { onSuccess: onClose, onError: (err) => setError(err.message) },
@@ -157,7 +179,10 @@ function DebtEntryDialog({ debt, onClose }: { debt: Debt; onClose: () => void })
             ))}
           </Select>
         </Field>
-        <p className="text-xs text-slate-500">{t.debt.entryHint[kind]}</p>
+        <p className="text-xs text-slate-500">
+          {t.debt.entryHint[kind]}
+          {kind === 'draw' && available !== null && ` ${t.debt.available}: ${formatMoney(available, debt.currency)}.`}
+        </p>
         <Field label={`${t.payroll.amount} (${debt.currency})`}>
           <Input type="number" min="0.01" step="0.01" required autoFocus placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Field>
@@ -250,7 +275,7 @@ function PlanDialog({ debt, onClose }: { debt: Debt; onClose: () => void }) {
 export function DebtsSection({ balances, heading }: { balances: DebtBalance[]; heading: ReactNode }) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Debt | null>(null)
-  const [entryFor, setEntryFor] = useState<Debt | null>(null)
+  const [entryFor, setEntryFor] = useState<DebtBalance | null>(null)
   const [planFor, setPlanFor] = useState<Debt | null>(null)
   const shown = balances.filter((b) => b.debt.active || Math.abs(b.owed) > 0.005)
 
@@ -302,7 +327,12 @@ export function DebtsSection({ balances, heading }: { balances: DebtBalance[]; h
                 </div>
               )}
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button variant="secondary" onClick={() => setEntryFor(debt)}>
+                {debt.active && debt.kind !== 'loan' && debt.credit_limit !== null && (
+                  <Button className="col-span-2" onClick={() => setEntryFor({ debt, owed, available })}>
+                    {t.debt.drawLimit}
+                  </Button>
+                )}
+                <Button variant="secondary" onClick={() => setEntryFor({ debt, owed, available })}>
                   {t.debt.entry}
                 </Button>
                 <Button variant="secondary" onClick={() => setPlanFor(debt)}>
@@ -315,7 +345,7 @@ export function DebtsSection({ balances, heading }: { balances: DebtBalance[]; h
       )}
       {adding && <DebtDialog onClose={() => setAdding(false)} />}
       {editing && <DebtDialog debt={editing} onClose={() => setEditing(null)} />}
-      {entryFor && <DebtEntryDialog debt={entryFor} onClose={() => setEntryFor(null)} />}
+      {entryFor && <DebtEntryDialog balance={entryFor} onClose={() => setEntryFor(null)} />}
       {planFor && <PlanDialog debt={planFor} onClose={() => setPlanFor(null)} />}
     </div>
   )
